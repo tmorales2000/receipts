@@ -17,6 +17,18 @@ if [ -n "$BAD_RESULTS" ]; then
   echo "$BAD_RESULTS"; exit 1
 fi
 
+# Signing: no literal team or bundle IDs in committed files (docs/development-setup.md §4.4)
+SIGN_HITS=$(echo "$ADDED" \
+  | grep -E 'DEVELOPMENT_TEAM[[:space:]]*=[[:space:]]*"?[A-Z0-9]{10}' | grep -v 'YOURTEAMID' || true)
+BUNDLE_HITS=$(echo "$ADDED" \
+  | grep -E 'PRODUCT_BUNDLE_IDENTIFIER[[:space:]]*=' | grep -v 'BUNDLE_ID_PREFIX' || true)
+if [ -n "$SIGN_HITS$BUNDLE_HITS" ]; then
+  echo 'ERROR: literal signing team or bundle ID staged. Set them in Config/Local.xcconfig and'
+  echo 'remove the target-level values in Xcode (docs/development-setup.md §4.3–4.4):'
+  printf '%s\n%s\n' "$SIGN_HITS" "$BUNDLE_HITS" | sed '/^$/d' | cut -c1-100
+  exit 1
+fi
+
 # 1. Sensitive-looking name assigned a long value that mixes letters and digits (real tokens do;
 #    identifiers like key='quarterly_review_x' do not). REPLACE_WITH_ placeholders are allowed.
 HIT1=$(echo "$ADDED" \
