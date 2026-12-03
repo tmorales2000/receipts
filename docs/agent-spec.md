@@ -208,6 +208,7 @@ receipts/
 ├── Tests/                        # unit tests (Swift Testing), fixtures
 ├── Apps/Receipts/                # Xcode multiplatform app (see app-spec.md)
 ├── Bench/                        # testbench: Sources/ReceiptsBench, PCCHost (signed app, §6.5), Datasets, Cassettes, Profiles, Results
+├── Config/                       # xcconfig files + entitlements; Local.xcconfig is personal and git-ignored
 ├── scripts/                      # install-hooks.sh, hooks/pre-commit
 ├── .github/workflows/ci.yml
 └── docs/
@@ -641,7 +642,9 @@ A `CoreAIProvider` running a locally exported model is planned after v0.1. It re
 ### 6.5 PCC host app (experiments only)
 
 PCC results (E3, PCC cells of E2) come from `Bench/PCCHost`, a minimal macOS app target signed by
-the maintainer's team with the PCC entitlement. It links `ReceiptsKit`, reads the same datasets
+the maintainer's team with the PCC entitlement. Its build settings come from
+`Config/PCCHost.xcconfig` (bundle ID `$(BUNDLE_ID_PREFIX).Receipts.PCCHost`); see
+`docs/development-setup.md`. It links `ReceiptsKit`, reads the same datasets
 and cassettes as `ReceiptsBench`, and writes results in the same format with provenance noting
 `requiresEntitlement: true`. It is built and run only by people whose team holds the entitlement;
 the repo works without it.

@@ -29,6 +29,14 @@ or any server of our own.
   an explanatory screen and offers the `interactive-offline` profile only where a local model is
   installed (macOS).
 
+### 3.1 Build configuration
+
+The app target uses `Config/App.xcconfig`, which includes `Config/Base.xcconfig`, which includes
+the git-ignored `Config/Local.xcconfig` (team, bundle ID prefix, PCC opt-in). The bundle ID is
+`$(BUNDLE_ID_PREFIX).Receipts`. PCC code is compiled only under `#if PCC_ENABLED`, and the PCC
+entitlements file is used only when `RECEIPTS_PCC_ENABLED = YES`. No personal value is ever set in
+the Xcode project itself. Details: `docs/development-setup.md`.
+
 ## 4. Screens
 
 ### 4.1 Ask
@@ -147,7 +155,7 @@ SwiftData: BriefRecord (Brief JSON + metadata), for History only
 
 | Phase | Builds | Done when |
 |---|---|---|
-| A1 | App shell, Settings, in-process agent, text Ask → Brief (no streaming) | Ask "What's AAPL been doing?" returns a checked brief with coverage on device |
+| A1 | Create the Xcode project wired to `Config/App.xcconfig` (development-setup §4.3; no target-level team or bundle ID), app shell, Settings, in-process agent, text Ask → Brief (no streaming) | Ask "What's AAPL been doing?" returns a checked brief with coverage on device |
 | A2 | Streaming progress, receipts view, dropped-claims disclosure, trace footer | All brief elements render from a live run and from a stored fixture |
 | A3 | Voice input, ticker confirmation, spoken answers | Voice ticker eval (testbench §4.12) meets its gate on device |
 | A4 | History, As-of mode, PCC quota UI, offline profile on macOS | Quota states verified with Xcode's simulated quota options; PCC paths verified on a physical device (PCC does not currently work in simulators) |

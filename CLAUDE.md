@@ -15,12 +15,14 @@ propose commits with `/commit-plan`. **The maintainer makes every commit and pus
 - `docs/app-spec.md` — Mac + iOS app
 - `docs/testbench-spec.md` — datasets, metrics, experiments, release gates
 - `docs/decisions/` — architecture decision records; add one for any significant design change
+- `docs/development-setup.md` — building from source; where personal settings live
 - `schemas/` — JSON Schemas; **normative**
 - `Sources/ReceiptsCore|ReceiptsData|ReceiptsModels` — library
 - `Sources/receipts`, `Sources/receiptsd` — executables
 - `Bench/` — testbench target, datasets, cassettes, results
 - `Apps/Receipts/` — Xcode app project (created in app phase A1)
 - `Tests/` — unit tests (Swift Testing)
+- `Config/` — xcconfig files and entitlements for Xcode targets; `Local.xcconfig` is personal and git-ignored
 - `.claude/skills/` — phase skills (`receipts-phaseN`) and `commit-plan`
 - `.claude/templates/phase-skill.md` — template for new phase skills (not a skill itself)
 - `.claude/hooks/block_git_writes.py` — blocks git and gh commands that change repository state
@@ -49,13 +51,17 @@ propose commits with `/commit-plan`. **The maintainer makes every commit and pus
    Price cassettes are local-only (see `Bench/Cassettes/README.md`). SEC EDGAR data is fine.
 10. **Verify Apple API names against the installed SDK.** Spec code marked *illustrative* is
    intent, not API truth. Report mismatches rather than guessing.
-11. **Runtime data never enters the repo.** Never read the held-out set or anything under
+11. **No personal signing data in committed files.** Team IDs, bundle ID prefixes, and the PCC
+    opt-in live only in `Config/Local.xcconfig` (git-ignored). Never write them into
+    `project.pbxproj`, a committed xcconfig, or a shared scheme; never edit `Local.xcconfig`
+    unless the maintainer asks. See `docs/development-setup.md`.
+12. **Runtime data never enters the repo.** Never read the held-out set or anything under
     `~/Library/Application Support/Receipts/`, and never copy traces, caches, or service requests
     into `Bench/` or any fixture (agent-spec.md §13.1).
-12. **Phases in order.** Do not start phase N+1 until phase N's checklist passes. Report each
+13. **Phases in order.** Do not start phase N+1 until phase N's checklist passes. Report each
     item pass/fail. Never start a phase on your own; phase skills run only when the maintainer
     invokes them.
-13. **Never stage, commit, push, or rewrite history.** No `git add`, `commit`, `push`, `reset`,
+14. **Never stage, commit, push, or rewrite history.** No `git add`, `commit`, `push`, `reset`,
     `restore`, `stash`, `checkout`, `rebase`, `merge`, `tag`, and no `gh` commands that create
     or change PRs, repos, or releases. Read-only git (`status`, `diff`, `log`, `show`) is fine.
     When work is ready, use `/commit-plan` to propose commits and messages; the maintainer runs

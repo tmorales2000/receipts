@@ -17,8 +17,12 @@ Reference: docs/agent-spec.md §14 (Phase 0) and §15 (open questions).
    Record the request date, and later the answer, under "Entitlement status" in
    docs/decisions/0007-pcc-optional.md. Nothing in v0.1 waits on it (agent-spec §6.1).
 4. Xcode 27 installed; `xcodebuild -version` and `swift --version` recorded.
-5. SEC EDGAR contact string decided (format: "Receipts/0.1 name@example.com"). Not committed;
-   entered in the CLI/app settings at runtime.
+5. SEC EDGAR contact string decided (format: "Receipts/0.1 name@example.com"). Not committed:
+   exported as `RECEIPTS_SEC_USER_AGENT` in the maintainer's shell profile for the CLI and bench,
+   and entered in the app's Settings later.
+5a. Optional now, required before app phase A1: `cp Config/Local.xcconfig.example
+   Config/Local.xcconfig` and fill in team ID and bundle ID prefix (docs/development-setup.md §4).
+   Confirm `git status` does not list it.
 6. Price-provider account and API key created. Stored in Keychain only, never in the repo.
 7. Repo hooks installed: `./scripts/install-hooks.sh`.
 

@@ -62,6 +62,11 @@ Claims that fail the check are removed, and it shows you what it removed.
 | [docs/testbench-spec.md](docs/testbench-spec.md) | Datasets, metrics, experiments, release gates |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 
+## Building from source
+
+See [docs/development-setup.md](docs/development-setup.md). The Swift package, CLI, and testbench
+need no setup beyond Xcode. The app needs your own signing team in a git-ignored config file.
+
 ## Requirements (planned)
 
 macOS 27 / iOS 27, Apple Silicon, Xcode 27, an Apple Intelligence–capable device. No API keys and
