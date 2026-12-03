@@ -10,11 +10,15 @@ Written in Phase 1 (agent-spec.md §5):
 |---|---|
 | `query.schema.json` | Query |
 | `evidence.schema.json` | Evidence, TypedValue |
-| `brief.schema.json` | Brief, Claim, DroppedClaim, Refusal |
+| `coverage.schema.json` | Coverage, SourceCheck, CoverageGap |
+| `brief.schema.json` | Brief, Claim, Assertion, DroppedClaim, ExplanationKind, Refusal |
 | `catalyst-event.schema.json` | CatalystEvent |
-| `material-event.schema.json` | MaterialEvent, EventType, Disruption |
-| `narrate.schema.json` | NarrateRequest, NarrateResponse |
-| `trace.schema.json` | Trace, TraceStep |
+| `material-event.schema.json` | MaterialEvent, EventType |
+| `catalysts.schema.json` | CatalystsRequest, CatalystsResponse |
+| `events.schema.json` | EventsRequest, EventsResponse |
+| `narrate.schema.json` | NarrateRequest, NarrateResponse (v0.2) |
+| `trace.schema.json` | Trace, TraceStep, Provenance |
 
-Every top-level response carries `schemaVersion` (semver). Minor versions add optional fields
+Every top-level response carries `schemaVersion` (semver) and `coverage`, and every response with
+claims carries the `evidence` they cite. Minor versions add optional fields
 only; breaking changes bump the major version.

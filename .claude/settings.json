@@ -27,7 +27,10 @@
     "deny": [
       "Bash(rm -rf *)",
       "Bash(git push --force *)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Read(Bench/Datasets/heldout/**)",
+      "Read(~/ReceiptsHeldout/**)",
+      "Read(~/Library/Application Support/Receipts/**)"
     ]
   }
 }

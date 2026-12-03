@@ -5,24 +5,25 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 
 # Phase 1: Schemas, types, CI
 
-Reference: docs/agent-spec.md §5 (schemas), §3.2 (layout), §14 (phases).
+Reference: docs/agent-spec.md §5 (schemas, incl. §5.9 Coverage and §5.10 envelopes), §3.2 (layout), §14 (phases).
 
 ## Pre-flight
 - Phase 0 checklist passed.
 - Read agent-spec.md §5 in full.
 
 ## Steps
-1. Write JSON Schemas (draft 2020-12) in `schemas/`: query, evidence, brief (incl. claim,
-   dropped claim, refusal), catalyst-event, material-event (incl. EventType and Disruption enums
-   from §5.6), narrate (request + response), trace. Each top-level response schema requires
-   `schemaVersion`.
+1. Write JSON Schemas (draft 2020-12) in `schemas/`: query, evidence, coverage, brief (incl.
+   claim, assertion, dropped claim, explanation kind, refusal), catalyst-event, material-event
+   (incl. EventType from §5.6), narrate (request + response), trace (incl. provenance), and the
+   request/response envelopes in §5.10 (catalysts, events). Each top-level response schema
+   requires `schemaVersion` and `coverage`; every response with claims requires `evidence`.
 2. Write matching Swift types in `Sources/ReceiptsCore/Schemas/`, `Codable` + `Sendable`.
    Dates encode as ISO 8601 with fractional seconds; decimals encode as JSON numbers.
 3. Add `Tests/ReceiptsCoreTests/SchemaRoundTripTests.swift`: for each type, encode a populated
    example, validate it against its JSON Schema, decode, and compare. Use a small schema
    validator dependency or a vendored one; record the choice in docs/decisions/.
 4. Add example JSON documents under `schemas/examples/` (one per schema). Tests validate them.
-5. Generate `.claude/commands/receipts/phase2.md` … `phase9.md` from the template in
+5. Generate `.claude/commands/receipts/phase2.md` … `phase11.md` from the template in
    `.claude/commands/receipts/_template.md`, one per row of agent-spec.md §14, with steps drawn
    from the referenced sections and a test checklist that matches the row's "Done when".
 6. CI: confirm a GitHub-hosted macOS runner image with Xcode 27 exists. If yes, set the runner
@@ -33,7 +34,8 @@ Reference: docs/agent-spec.md §5 (schemas), §3.2 (layout), §14 (phases).
 - [ ] `swift build` succeeds with no warnings in ReceiptsCore
 - [ ] `swift test` passes, including round-trip tests for every schema
 - [ ] Every file in `schemas/examples/` validates against its schema
-- [ ] Phase commands 2–9 exist and reference the right spec sections
+- [ ] Every response example includes `coverage`; every example with claims includes `evidence`
+- [ ] Phase commands 2–11 exist and reference the right spec sections
 - [ ] CI status recorded (enabled, or decision record explaining why not)
 
 ## Done

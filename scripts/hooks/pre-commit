@@ -8,6 +8,15 @@ fi
 
 ADDED=$(git diff --cached -U0 --no-color | grep -E '^\+[^+]' || true)
 
+# Bench results: allowlist only (testbench-spec §8.2)
+BAD_RESULTS=$(git diff --cached --name-only --diff-filter=AM | grep -E '^Bench/Results/' \
+  | grep -vE '^Bench/Results/README\.md$' \
+  | grep -vE '^Bench/Results/[^/]+/(report\.md|metrics\.json|traces/[^/]+\.json)$' || true)
+if [ -n "$BAD_RESULTS" ]; then
+  echo 'ERROR: files under Bench/Results/ outside the publication allowlist:'
+  echo "$BAD_RESULTS"; exit 1
+fi
+
 # 1. Sensitive-looking name assigned a long value that mixes letters and digits (real tokens do;
 #    identifiers like key='quarterly_review_x' do not). REPLACE_WITH_ placeholders are allowed.
 HIT1=$(echo "$ADDED" \

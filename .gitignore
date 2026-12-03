@@ -26,6 +26,7 @@ build/
 # Testbench: third-party price data is local-only (see Bench/Cassettes/README.md)
 Bench/Cassettes/prices/
 Bench/Results/local/
+Bench/Datasets/heldout/
 
 # Runtime data
 *.sqlite
