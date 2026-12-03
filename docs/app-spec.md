@@ -1,0 +1,154 @@
+# Receipts — Mac + iOS App Specification
+
+**Version:** 0.1 (draft) · **Date:** December 2026 · **Depends on:** `agent-spec.md` (schemas,
+pipelines, profiles), `testbench-spec.md` (voice and UI-adjacent evals)
+
+---
+
+## 1. Purpose
+
+A native SwiftUI app for macOS and iOS where a person asks research questions about a stock, by
+voice or text, and gets a checked brief they can audit claim by claim. It is the primary way
+outsiders experience the agent.
+
+The app runs the agent **in-process** by linking `ReceiptsKit`. It does not require `receiptsd`
+or any server of our own.
+
+## 2. Non-goals
+
+- No watchlists with alerts, no price notifications, no portfolio tracking, no trading links.
+- No advice UI: no "bullish/bearish" badges, no ratings, no targets.
+- No accounts or sync service. History stays on the device (optional iCloud sync via SwiftData
+  is a later decision).
+
+## 3. Platforms
+
+- iOS 27+ (iPhone), macOS 27+. iPad runs the iOS build. Single multiplatform Xcode target where
+  practical; platform-specific views where layout differs.
+- Apple Intelligence–capable devices for Foundation Models. On ineligible devices the app shows
+  an explanatory screen and offers the `interactive-offline` profile only where a local model is
+  installed (macOS).
+
+## 4. Screens
+
+### 4.1 Ask
+
+- One input field with a microphone button. Placeholder rotates through example questions, one
+  per capability.
+- Optional **As of** control (date picker, default "Now"). When set, a persistent banner shows
+  "Viewing as of <date>" on every result screen.
+- Submitting shows the **progress view** in place.
+
+### 4.2 Progress (streamed)
+
+- Live list driven by the agent's event stream (`agent-spec.md` §11.3): "Resolving ticker",
+  "Listing filings (12 found)", "Reading 8-K Item 2.02", "Checking 7 claims".
+- Each finished step is collapsible, showing tools called and evidence added.
+- Cancel button. Cancellation stops the pipeline and records a cancelled trace.
+
+### 4.3 Brief
+
+- **Headline** at top, then claims as a list. Each claim shows a small receipt count.
+- Tapping a claim opens its **receipts**: evidence excerpt (exact span), source (form, item,
+  accession, acceptance time), and a link to the filing on SEC.gov.
+- **Status banner** for `.partial`, `.insufficientEvidence`, `.refused`.
+- **Limitations** section (e.g., "Filings-based; no news coverage") always visible, not hidden in
+  a disclosure.
+- **"What the checker removed"** disclosure listing dropped claims and reasons. This is a
+  deliberate transparency feature and a strong demonstration of the design.
+- Footer: model profile used, model calls, PCC requests, elapsed time. Tap for full trace.
+
+### 4.4 History
+
+- Past briefs (SwiftData), searchable by ticker and text. Opening one shows the stored brief as it
+  was, with its `asOf`. "Re-run now" creates a new brief.
+
+### 4.5 Settings
+
+| Setting | Notes |
+|---|---|
+| Price data provider + API key | Key stored in Keychain; link to provider signup |
+| EDGAR contact email | Required by SEC for the User-Agent; stored locally |
+| Model profile | `interactive` (default) / `interactive-offline` (macOS, when a local model is installed) |
+| Reasoning level for PCC | Light / Moderate (default) / Deep |
+| Speak answers | Off by default |
+| Show traces | Off by default; enables the trace footer and trace viewer |
+| Clear cache / history | Destructive actions with confirmation |
+
+### 4.6 PCC usage display
+
+When PCC is in use, show the quota state persistently but quietly (e.g., in the Ask screen
+toolbar): normal / approaching limit / limit reached, using the framework's quota status and its
+built-in upgrade suggestion when offered. When the limit is reached, the app explains that
+answers use the on-device model only and may be partial. Never a dismissible alert.
+
+## 5. Voice input
+
+### 5.1 Pipeline
+
+1. **Speech → text** on device using the Speech framework's modern transcription APIs
+   (`SpeechAnalyzer` / `SpeechTranscriber`; verify names against SDK). Live partial results
+   appear in the input field.
+2. **Text → Query** with the agent's `parse` step on the on-device model, using guided generation
+   into the `Query` type (`agent-spec.md` §5.1).
+3. **Ticker confirmation.** If ticker resolution is ambiguous or came from a company name, show a
+   confirmation chip ("Peloton (PTON)?" style, with alternatives) before running. Exact
+   ticker matches run immediately.
+
+### 5.2 Vocabulary
+
+- Supply company names and tickers from the cached EDGAR ticker map as contextual strings to the
+  recognizer where the API supports it, prioritizing recently queried tickers.
+- Spelled tickers ("N V D A") and spoken names ("Nvidia") both resolve.
+
+### 5.3 Spoken answers
+
+When enabled, read the headline and claims with `AVSpeechSynthesizer`, then offer "Want the
+sources?" which reads receipt sources (form, item, date), not full excerpts.
+
+## 6. Accessibility
+
+VoiceOver is a first-class target, tested throughout development, not audited at the end.
+
+- Every claim row is one accessibility element: text, then "N sources", with a custom action
+  "Show sources".
+- Progress steps announce completion with a polite announcement, never interrupting speech.
+- Charts (price range sparkline in Overview) have an audio graph or a text summary.
+- Dynamic Type to the largest sizes without truncating claims. Full keyboard navigation on macOS.
+
+## 7. Architecture
+
+```
+SwiftUI views
+   │  observes
+AskViewModel (@Observable, @MainActor)
+   │  async stream of AgentEvent
+ReceiptsKit.Agent (actor)  ── profile: interactive
+   ├── ReceiptsData (EDGAR, prices, cache in app container)
+   └── ReceiptsModels (SystemLanguageModel, PrivateCloudComputeLanguageModel, MLXProvider on macOS)
+SwiftData: BriefRecord (Brief JSON + metadata), for History only
+```
+
+- The agent exposes `func run(_ query: Query, profile: Profile) -> AsyncThrowingStream<AgentEvent, Error>`;
+  the final event carries the `Brief`.
+- Briefs are stored as their JSON encoding plus indexed metadata, so stored history always matches
+  the schema version that produced it.
+- No network access other than EDGAR, the price provider, and PCC.
+
+## 8. Build phases
+
+| Phase | Builds | Done when |
+|---|---|---|
+| A1 | App shell, Settings, in-process agent, text Ask → Brief (no streaming) | Ask "What's AAPL been doing?" returns a checked brief on device |
+| A2 | Streaming progress, receipts view, dropped-claims disclosure, trace footer | All brief elements render from a live run and from a stored fixture |
+| A3 | Voice input, ticker confirmation, spoken answers | Voice ticker eval (testbench V-set) meets its gate on device |
+| A4 | History, As-of mode, PCC quota UI, offline profile on macOS | Quota states verified with Xcode's simulated quota options |
+| A5 | Accessibility pass with VoiceOver, Dynamic Type, keyboard nav; TestFlight | VoiceOver walkthrough script passes; TestFlight build installed |
+
+## 9. Open questions
+
+| # | Question | Needed by |
+|---|---|---|
+| AQ1 | Does the PCC entitlement apply to TestFlight builds during development? | A1 |
+| AQ2 | Contextual vocabulary support in the current transcription API | A3 |
+| AQ3 | App Store distribution vs TestFlight-only for v0.1 | A5 |
