@@ -1,0 +1,35 @@
+---
+description: Phase 0 — maintainer setup checklist (accounts, entitlement, keys)
+allowed-tools: Read, WebFetch
+---
+
+# Phase 0: Setup
+
+Phase 0 is performed by the MAINTAINER. Your role is to guide and verify, not implement.
+Reference: docs/agent-spec.md §14 (Phase 0) and §15 (open questions).
+
+## Walk the maintainer through
+
+1. Apple Developer Program membership active under Tony Morales.
+2. App Store Small Business Program enrollment (needed for no-cost Private Cloud Compute access).
+3. Request the Private Cloud Compute managed entitlement (developer.apple.com/private-cloud-compute).
+   Record the request date in docs/decisions/0004-pcc-entitlement.md when the answer arrives.
+4. Xcode 27 installed; `xcodebuild -version` and `swift --version` recorded.
+5. SEC EDGAR contact string decided (format: "Receipts/0.1 name@example.com"). Not committed;
+   entered in the CLI/app settings at runtime.
+6. Price-provider account and API key created. Stored in Keychain only, never in the repo.
+7. Repo hooks installed: `./scripts/install-hooks.sh`.
+
+## Verify
+
+- `swift build` and `swift test` succeed on the maintainer's Mac.
+- `swift run receipts --version` prints the package version.
+- `git status` shows no key material anywhere in the working tree.
+
+## Phase 0 complete when
+
+- [ ] Developer Program and Small Business Program active
+- [ ] PCC entitlement requested (date recorded)
+- [ ] Xcode 27 toolchain verified; `swift build` and `swift test` pass
+- [ ] EDGAR contact string and price-provider key ready (not in repo)
+- [ ] Hooks installed

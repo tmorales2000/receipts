@@ -1,0 +1,26 @@
+#!/bin/bash
+# Pre-commit: block secret-shaped values in staged additions (keywords alone are fine).
+set -uo pipefail
+
+if git diff --cached --name-only | grep -qE '(^|/)\.env$'; then
+  echo 'ERROR: .env is staged. Commit blocked.'; exit 1
+fi
+
+ADDED=$(git diff --cached -U0 --no-color | grep -E '^\+[^+]' || true)
+
+# 1. Sensitive-looking name assigned a long value that mixes letters and digits (real tokens do;
+#    identifiers like key='quarterly_review_x' do not). REPLACE_WITH_ placeholders are allowed.
+HIT1=$(echo "$ADDED" \
+  | grep -oEi '(key|secret|token|password)[a-z_]*[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9_/+=-]{16,}' \
+  | grep -v 'REPLACE_WITH_' \
+  | awk '{ v = $0; sub(/^[^=:]*[=:][[:space:]]*["'"'"']?/, "", v); if (v ~ /[0-9]/ && v ~ /[A-Za-z]/) print }' \
+  || true)
+# 2. Well-known credential formats
+HIT2=$(echo "$ADDED" | grep -oE 'AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----' || true)
+
+if [ -n "$HIT1$HIT2" ]; then
+  echo 'ERROR: Potential secret value in staged changes. Commit blocked:'
+  printf '%s\n%s\n' "$HIT1" "$HIT2" | sed '/^$/d' | sed -E 's/([=:]).*/\1<redacted>/' | cut -c1-80
+  exit 1
+fi
+exit 0

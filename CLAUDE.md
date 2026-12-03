@@ -1,0 +1,50 @@
+# Receipts — Claude Code Workspace
+
+Receipts is a local-first research agent for US stocks: it answers questions from SEC filings and
+price data, and every claim carries a receipt pointing at its evidence. Swift package
+(`ReceiptsKit`), CLI (`receipts`), local service (`receiptsd`), testbench (`ReceiptsBench`), and a
+Mac + iOS app.
+
+You are the coding agent. The maintainer runs `/receipts:phaseN` slash commands. You implement the
+phase, run its test checklist, and report results.
+
+## Workspace map
+
+- `docs/agent-spec.md` — authoritative spec for the agent, service, and build phases
+- `docs/app-spec.md` — Mac + iOS app
+- `docs/testbench-spec.md` — datasets, metrics, experiments, release gates
+- `docs/decisions/` — architecture decision records; add one for any significant design change
+- `schemas/` — JSON Schemas; **normative**
+- `Sources/ReceiptsCore|ReceiptsData|ReceiptsModels` — library
+- `Sources/receipts`, `Sources/receiptsd` — executables
+- `Bench/` — testbench target, datasets, cassettes, results
+- `Apps/Receipts/` — Xcode app project (created in app phase A1)
+- `Tests/` — unit tests (Swift Testing)
+
+## Hard rules
+
+1. **Respect the non-goals** (agent-spec.md §2.3). Never add advice, price targets, sizing,
+   brokerage/order/portfolio features, market-wide screening, or alerts. If a request implies
+   one, stop and ask.
+2. **Keep the agent general-purpose.** Every capability, endpoint, field, and default must make
+   sense to any outside user. Never add caller-specific behavior.
+3. **Schemas first.** To change a data contract, change the JSON Schema in `schemas/` first, then
+   the Swift type, then the round-trip test. Breaking changes bump the schema major version.
+4. **No unsourced numbers.** Numbers and dates in model output must come from tool evidence and
+   pass the checker (agent-spec.md §8). Never weaken the checker to make a test pass.
+5. **Point-in-time lives in the data layer.** Never add a code path that lets a pipeline fetch
+   data unfiltered by `asOf`.
+6. **No network in tests.** Unit tests use fixtures; the bench uses cassettes in replay mode.
+7. **No secrets in the repo.** Provider keys live in Keychain. Never write a key to a file, log,
+   fixture, or cassette.
+8. **Never commit third-party price data.** Price-provider responses may not be redistributable.
+   Price cassettes are local-only (see `Bench/Cassettes/README.md`). SEC EDGAR data is fine.
+9. **Verify Apple API names against the installed SDK.** Spec code marked *illustrative* is
+   intent, not API truth. Report mismatches rather than guessing.
+10. **Phases in order.** Do not start phase N+1 until phase N's checklist passes. Report each
+    item pass/fail.
+
+## If something is ambiguous
+
+Check the specs first. If still unclear, ask the maintainer ONE specific question. Never make a
+consequential assumption silently.
