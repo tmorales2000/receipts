@@ -36,8 +36,8 @@ From an external design review. Details in each section.
 Written for three readers: a Claude Code agent executing build phases, the maintainer supervising
 the build, and an outside reader evaluating the design.
 
-**For Claude Code.** Work phases in order (§14). Each phase has a slash command
-(`/receipts:phaseN`) that points at the relevant sections. Schemas in §5 are normative: the JSON
+**For Claude Code.** Work phases in order (§14). Each phase has a Claude Code skill
+(`/receipts-phaseN`, invoked only by the maintainer) that points at the relevant sections. Schemas in §5 are normative: the JSON
 Schema files in `schemas/` are the source of truth and Swift types are generated from or
 validated against them. Code sketches marked *illustrative* show intent; verify Apple API names
 against the installed SDK before relying on them. If something is ambiguous, ask one specific
@@ -173,7 +173,9 @@ receipts/
 ├── CLAUDE.md
 ├── .claude/
 │   ├── settings.json
-│   └── commands/receipts/       # _template.md, phase0.md … phase9.md
+│   ├── skills/                  # receipts-phase0 … receipts-phase11, commit-plan (each a SKILL.md)
+│   ├── templates/phase-skill.md # template for phase skills
+│   └── hooks/block_git_writes.py
 ├── schemas/                      # JSON Schema — normative
 │   ├── query.schema.json
 │   ├── brief.schema.json
@@ -859,7 +861,7 @@ Bench tooling refuses to import anything from `Application Support` into `Bench/
 
 | Phase | Release | Builds | Done when |
 |---|---|---|---|
-| 0 | — | Setup: Apple Developer account, App Store Small Business Program, PCC entitlement request, EDGAR contact string, repo, CLAUDE.md, slash commands | Accounts active; entitlement requested; `swift build` and `swift test` pass |
+| 0 | — | Setup: Apple Developer account, App Store Small Business Program, PCC entitlement request, EDGAR contact string, repo, CLAUDE.md, phase skills | Accounts active; entitlement requested; `swift build` and `swift test` pass |
 | 1 | v0.1 | JSON Schemas for all objects and envelopes (§5), Swift types, round-trip tests, CI decision | Round-trip passes for every schema and example |
 | 2 | v0.1 | EDGAR data layer: submissions, archives, XBRL, ticker history, section splitter, `AsOfScope`, cache, cassettes, coverage recording | Fixture tests pass, including as-of, accession-scope, restatement, and coverage-gap cases |
 | 3 | v0.1 | Deterministic EDGAR tools + evidence model; testbench skeleton with first retrieval cases | Tools return Evidence with stable IDs and coverage; bench runs in replay mode |
@@ -873,8 +875,8 @@ Bench tooling refuses to import anything from `Application Support` into `Bench/
 | 11 | **v0.3** | App (see `app-spec.md`, phases A1–A5) | App phases done |
 | — | v0.4 | Core AI provider, more providers, expanded evaluation | Planned after v0.3 |
 
-Each phase's slash command lists exact steps and a test checklist; the phase is complete only
-when every item passes.
+Each phase's skill lists exact steps and a test checklist; the phase is complete only when every
+item passes. Claude Code then proposes commits (`/commit-plan`); the maintainer commits.
 
 ## 15. Open questions (tracked)
 

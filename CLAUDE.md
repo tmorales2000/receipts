@@ -5,8 +5,9 @@ price data, and every claim carries a receipt pointing at its evidence. Swift pa
 (`ReceiptsKit`), CLI (`receipts`), local service (`receiptsd`), testbench (`ReceiptsBench`), and a
 Mac + iOS app.
 
-You are the coding agent. The maintainer runs `/receipts:phaseN` slash commands. You implement the
-phase, run its test checklist, and report results.
+You are the coding agent. The maintainer runs the phase skills (`/receipts-phase0`,
+`/receipts-phase1`, …). You implement the phase, run its test checklist, report results, and then
+propose commits with `/commit-plan`. **The maintainer makes every commit and push.**
 
 ## Workspace map
 
@@ -20,6 +21,9 @@ phase, run its test checklist, and report results.
 - `Bench/` — testbench target, datasets, cassettes, results
 - `Apps/Receipts/` — Xcode app project (created in app phase A1)
 - `Tests/` — unit tests (Swift Testing)
+- `.claude/skills/` — phase skills (`receipts-phaseN`) and `commit-plan`
+- `.claude/templates/phase-skill.md` — template for new phase skills (not a skill itself)
+- `.claude/hooks/block_git_writes.py` — blocks git and gh commands that change repository state
 
 ## Hard rules
 
@@ -49,7 +53,13 @@ phase, run its test checklist, and report results.
     `~/Library/Application Support/Receipts/`, and never copy traces, caches, or service requests
     into `Bench/` or any fixture (agent-spec.md §13.1).
 12. **Phases in order.** Do not start phase N+1 until phase N's checklist passes. Report each
-    item pass/fail.
+    item pass/fail. Never start a phase on your own; phase skills run only when the maintainer
+    invokes them.
+13. **Never stage, commit, push, or rewrite history.** No `git add`, `commit`, `push`, `reset`,
+    `restore`, `stash`, `checkout`, `rebase`, `merge`, `tag`, and no `gh` commands that create
+    or change PRs, repos, or releases. Read-only git (`status`, `diff`, `log`, `show`) is fine.
+    When work is ready, use `/commit-plan` to propose commits and messages; the maintainer runs
+    them.
 
 ## If something is ambiguous
 
