@@ -1,6 +1,13 @@
 # Receipts — Testbench Specification
 
-**Version:** 0.2 (draft) · **Date:** December 2026 · **Depends on:** `agent-spec.md`
+**Version:** 0.3 (draft) · **Date:** December 2026 · **Depends on:** `agent-spec.md`
+
+### Changes in 0.3
+
+- Default profile is `local` (on-device + MLX). Release gates are measured on `local`, so anyone can
+  reproduce them without Apple's Private Cloud Compute entitlement.
+- PCC runs (E3, PCC cells of E2) go through the signed `Bench/PCCHost` app (agent-spec §6.5) and
+  are published as additional results marked as requiring the entitlement.
 
 ### Changes in 0.2
 
@@ -31,6 +38,8 @@ Results are committed to the repo. The README's results table is generated from 
   datasets and metrics. A good final answer does not excuse bad retrieval.
 - **Same evals, any model.** Every metric is reported per model profile so providers can be
   compared head to head.
+- **Reproducible without special access.** The default profile (`local`) needs no entitlement and
+  no API keys. Anything that does need one is labeled in its results.
 - **Honest about variance.** Model-dependent metrics run N times (default 3) and report mean and
   range.
 - **Correct and useful.** Precision-style metrics (supported claims) are always reported next to
@@ -58,7 +67,7 @@ Bench/
 ├── Cassettes/                   # recorded EDGAR + price responses, one file per case group
 ├── Profiles/                    # bench profile definitions (model per step, budgets)
 └── Results/
-    └── 2027-01-15-interactive/  # report.md, metrics.json, per-case traces
+    └── 2027-01-15-local/        # report.md, metrics.json, per-case traces
 ```
 
 Unit tests (Swift Testing) live in `Tests/` and run on every commit. The bench runs locally on
@@ -210,7 +219,7 @@ reported here.
 |---|---|---|
 | **E1** | Does targeted context beat stuffing? | Same grounding + retrieval sets; pipeline A = agent as specified; pipeline B = as much raw filing text as fits the synthesis model's window. Compare supported-claim rate, value exactness (before checker), latency, tokens, PCC requests. |
 | **E2** (v0.2) | Which model for which step? | Model matrix over steps: on-device, PCC, MLX candidates (2–3 sizes), optionally a hosted partner model. Report all metrics per cell. Decides the default MLX model (agent-spec Q5). |
-| **E3** | How much reasoning is worth it? | PCC synthesis at light / moderate / deep. Quality vs latency vs quota. |
+| **E3** | How much reasoning is worth it? | PCC synthesis at light / moderate / deep, run through `Bench/PCCHost` (requires the PCC entitlement on a physical Mac; not in simulators). Quality vs latency vs quota. Skipped, and noted, if the entitlement is not yet granted. |
 | **E4** | Is the checker earning its keep? | Ablation: checker off vs on, and with each step disabled in turn (assertion check, judge, causation). Report unsupported claims shipped, false drops, and **completeness**. |
 | E5 (later) | Voice robustness | Voice ticker set across speakers and noise conditions; ties into SpeechAccuracyKit methodology. |
 
@@ -219,7 +228,8 @@ Each experiment writes its own report section with a short conclusion written by
 ## 7. Release gates (provisional)
 
 Thresholds are starting points, revisited after the first baseline (Phase 6). Gates are evaluated
-on the development sets **and** the held-out set; a release requires both.
+on the `local` profile, on the development sets **and** the held-out set; a release requires both.
+PCC results are published alongside but do not gate a release.
 
 | Gate | v0.1 | v0.2 adds |
 |---|---|---|
@@ -244,7 +254,8 @@ on the development sets **and** the held-out set; a release requires both.
 ## 8. Running
 
 ```
-swift run ReceiptsBench --profile interactive --sets retrieval,grounding,refusal --runs 3
+swift run ReceiptsBench --sets retrieval,grounding,refusal --runs 3          # profile: local (default)
+open Bench/PCCHost/PCCHost.xcodeproj    # PCC experiments; signed with your team's PCC entitlement
 swift run ReceiptsBench --experiment E1
 swift run ReceiptsBench --heldout ~/ReceiptsHeldout     # release only
 swift run ReceiptsBench --record --sets catalysts      # refresh cassettes (network; maintainer only)
@@ -284,7 +295,7 @@ Bench work is spread across the agent phases (agent-spec.md §14):
 |---|---|
 | 3 | Bench target, cassette replay with gap injection, 10 retrieval cases, retrieval and coverage metrics |
 | 5 | Grounding (with key facts), refusal, material-events seeds; checker metrics with seeded bad drafts incl. misattributed values |
-| 6 | All v0.1 datasets to size, judge calibration set, held-out set, all v0.1 metrics, E1/E3/E4, provenance, allowlist check, baseline report |
+| 6 | All v0.1 datasets to size, judge calibration set, held-out set, all v0.1 metrics on `local`, E1/E4, provenance, allowlist check, baseline report; PCCHost and E3 if the entitlement is granted |
 | 7 | v0.1 release run on dev + held-out sets |
 | 8 | Explain-move (with explanation kinds) and narration datasets |
 | 10 | E2 model matrix; v0.2 release run |

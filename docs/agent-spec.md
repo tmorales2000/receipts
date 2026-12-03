@@ -1,6 +1,6 @@
 # Receipts — Research Agent Specification
 
-**Version:** 0.2 (draft) · **Date:** December 2026 · **Owner:** Tony Morales
+**Version:** 0.3 (draft) · **Date:** December 2026 · **Owner:** Tony Morales
 **Repository:** `receipts` (public) · **Status:** Not started
 
 > **Working name.** "Receipts" is a placeholder. Rename freely; module and binary names in this
@@ -15,6 +15,19 @@ Companion documents in this folder:
 | `testbench-spec.md` | Swift testbench: datasets, metrics, experiments, release gates |
 
 ---
+
+### Changes in 0.3
+
+Private Cloud Compute needs Apple's managed entitlement on the developer team that signs the
+build, during development as well as distribution, and it does not work in simulators. Receipts
+must run fully without it.
+
+| Area | Change | Sections |
+|---|---|---|
+| Default profile | New `local` profile (on-device + MLX) is the default for the CLI and the testbench. v0.1 works end to end with no entitlement. | 2.5, 6.2 |
+| PCC | Optional provider, used only when available; missing entitlement, ineligible device, or simulator fall back per step and are recorded. | 6.1, 6.3 |
+| PCC experiments | Run through a small signed host app; results published as reproducible only with the entitlement. | 6.5, 14 |
+| Open question Q1 | Assume SwiftPM command-line tools (CLI, `receiptsd`, bench) cannot use PCC. | 6.1, 15 |
 
 ### Changes in 0.2
 
@@ -109,9 +122,10 @@ testbench.
    coverage was complete. "No events found" and "could not check" are different answers.
 7. **Point-in-time by construction.** `asOf` filtering happens in the data layer, below the model,
    so the model cannot see the future even by mistake.
-8. **Local-first, model-agnostic.** Default to Apple Foundation Models (on-device, then Private
-   Cloud Compute). Any `LanguageModel`-conforming provider can be swapped in, including a local
-   MLX or Core AI model. The testbench compares them on the same evals.
+8. **Local-first, model-agnostic.** Default to models that run on the device: Apple's on-device
+   Foundation Model plus a local MLX model. Private Cloud Compute is an optional upgrade where the
+   build carries Apple's entitlement. Any `LanguageModel`-conforming provider can be swapped in,
+   including a Core AI model. The testbench compares them on the same evals.
 
 ### 2.5 Release scope
 
@@ -122,8 +136,9 @@ testbench.
 | **v0.3** | Mac + iOS app with voice (`app-spec.md`) | same |
 | **v0.4** | Core AI provider, additional providers, expanded evaluation | same |
 
-v0.1 needs no price provider and no API keys, so anyone with a supported Mac can clone it and run
-it. It also keeps third-party data licensing out of the first release.
+v0.1 needs no price provider, no API keys, and no Private Cloud Compute entitlement, so anyone with
+a supported Mac can clone it, run it, and reproduce the published benchmark (`local` profile). It
+also keeps third-party data licensing out of the first release.
 
 ---
 
@@ -192,7 +207,7 @@ receipts/
 │   └── receiptsd/                # service executable
 ├── Tests/                        # unit tests (Swift Testing), fixtures
 ├── Apps/Receipts/                # Xcode multiplatform app (see app-spec.md)
-├── Bench/                        # testbench: Sources/ReceiptsBench, Datasets, Cassettes, Profiles, Results
+├── Bench/                        # testbench: Sources/ReceiptsBench, PCCHost (signed app, §6.5), Datasets, Cassettes, Profiles, Results
 ├── scripts/                      # install-hooks.sh, hooks/pre-commit
 ├── .github/workflows/ci.yml
 └── docs/
@@ -565,13 +580,17 @@ can use any of them interchangeably.
 | Provider | Context | Reasoning | Offline | Limits | Role |
 |---|---|---|---|---|---|
 | `SystemLanguageModel` (on-device) | ~4K | none | yes | none | Parse, classify, route, entailment checks |
-| `PrivateCloudComputeLanguageModel` | ~32K | light/moderate/deep | no | per-user daily quota | Synthesis, filing-question loop |
+| `PrivateCloudComputeLanguageModel` | ~32K | light/moderate/deep | no | per-user daily quota; **requires the PCC entitlement on the signing team** | Synthesis and filing-question loop in the signed app; PCC experiments via the host app (§6.5) |
 | `MLXProvider` (local, this repo) | model-dependent | model-dependent | yes | none | Batch profile, offline synthesis, bench comparisons |
 | Partner/third-party providers | varies | varies | no | provider terms | Bench comparisons only by default |
 
-> ❓ **PCC outside an app.** PCC requires a managed entitlement and is described for apps. Before
-> Phase 9, confirm whether `receiptsd` (a command-line service) can use PCC at all. Until
-> confirmed, `receiptsd` defaults to on-device + MLX.
+> ⚠ **PCC is optional everywhere.** Apple requires the managed PCC entitlement to *develop* with
+> PCC, not only to ship: a build without it fails when the model is constructed. Eligible developers
+> can test via TestFlight or ad hoc distribution; PCC does not currently work in simulators.
+> Consequences: (1) anyone building this repo with their own team gets PCC only if their team has
+> the entitlement; (2) SwiftPM command-line tools (`receipts`, `receiptsd`, `ReceiptsBench`) are
+> assumed unable to use PCC, because they carry no provisioning profile (Q1); (3) every code path
+> must work with PCC absent.
 
 > ❓ **Custom provider capabilities.** Confirm which session features (tool calling, guided
 > generation) a custom `LanguageModel` provider can support. If guided generation is unavailable
@@ -584,16 +603,20 @@ name a model directly.
 
 | Profile | Parse/route | Synthesis | Filing-question loop | Checker entailment | Intended caller |
 |---|---|---|---|---|---|
-| `interactive` | on-device | PCC (moderate) | PCC (moderate) | on-device | App |
+| `local` (**default**) | on-device | MLX | MLX | on-device | CLI, testbench, anyone without the entitlement |
+| `interactive` | on-device | PCC (moderate), fallback MLX | PCC (moderate), fallback MLX | on-device | Signed app (default there) |
 | `interactive-offline` | on-device | MLX | MLX | on-device | App, no network |
 | `batch-local` | on-device | MLX | MLX | on-device | `receiptsd` bulk calls |
 | `bench:<name>` | configurable | configurable | configurable | configurable | Testbench |
+
+Defaults: `receipts` CLI → `local`; `ReceiptsBench` → `local`; `receiptsd` → `batch-local`;
+app → `interactive`. v0.1 release gates are measured on `local` (testbench §7).
 
 Fallback order within a step: configured model → next model in profile's fallback list → fail the
 step with a typed error. Fallbacks are recorded in the trace. A step MUST NOT silently use a model
 with a smaller context than its budget.
 
-**Local-only profiles.** `batch-local` and `interactive-offline` are marked `localOnly`. A
+**Local-only profiles.** `local`, `batch-local`, and `interactive-offline` are marked `localOnly`. A
 `localOnly` profile can only contain providers that run on the device (on-device Foundation
 Models, MLX, later Core AI). Profile validation rejects any network provider, and the provider
 registry refuses to hand one to a `localOnly` session, so no configuration change or fallback can
@@ -601,8 +624,11 @@ send caller data to a network model.
 
 ### 6.3 Quota awareness
 
-- Before a PCC step, read the provider's quota status. If the limit is reached, fall back per
-  profile and set `limitations` on the brief.
+- Before a PCC step, check availability and quota. Unavailable for any reason (missing
+  entitlement, ineligible device, simulator, Apple Intelligence off, system not ready, network) or
+  quota reached → fall back per profile, record the reason in the trace, and add a limitation to
+  the brief. A missing entitlement is detected once at startup and PCC is removed from the
+  provider registry for the process, so it never reaches session construction.
 - Each interactive capability declares its expected PCC request count (§10). The app shows it
   (`app-spec.md`).
 - Batch profiles MUST NOT use PCC.
@@ -611,6 +637,14 @@ send caller data to a network model.
 
 A `CoreAIProvider` running a locally exported model is planned after v0.1. It reuses the
 `LanguageModel` conformance pattern from `MLXProvider` and is evaluated in the same model matrix.
+
+### 6.5 PCC host app (experiments only)
+
+PCC results (E3, PCC cells of E2) come from `Bench/PCCHost`, a minimal macOS app target signed by
+the maintainer's team with the PCC entitlement. It links `ReceiptsKit`, reads the same datasets
+and cassettes as `ReceiptsBench`, and writes results in the same format with provenance noting
+`requiresEntitlement: true`. It is built and run only by people whose team holds the entitlement;
+the repo works without it.
 
 ---
 
@@ -625,8 +659,8 @@ exceeds the budget, the **selector** trims lowest-ranked evidence; it never trun
 | `route` (Filing question) | on-device | 2,500 | 300 | Question + filing list (metadata only) + section titles |
 | `select` | tool (no model) | — | — | Ranks evidence by relevance + recency |
 | `summarize.section` | on-device | 3,000 | 400 | One section excerpt + question |
-| `synthesize` | PCC | 12,000 | 1,500 | Selected evidence excerpts + typed values + instructions |
-| `loop.step` (Filing question) | PCC | 8,000 per call, 24,000 total | 600 | Tool results so far |
+| `synthesize` | MLX (`local`) / PCC (`interactive`) | 12,000 | 1,500 | Selected evidence excerpts + typed values + instructions |
+| `loop.step` (Filing question) | MLX (`local`) / PCC (`interactive`) | 8,000 per call, 24,000 total | 600 | Tool results so far |
 | `check.entailment` | on-device | 1,500 per claim | 50 | One claim + its cited excerpts |
 
 Rules:
@@ -861,13 +895,13 @@ Bench tooling refuses to import anything from `Application Support` into `Bench/
 
 | Phase | Release | Builds | Done when |
 |---|---|---|---|
-| 0 | — | Setup: Apple Developer account, App Store Small Business Program, PCC entitlement request, EDGAR contact string, repo, CLAUDE.md, phase skills | Accounts active; entitlement requested; `swift build` and `swift test` pass |
+| 0 | — | Setup: Apple Developer account, App Store Small Business Program, PCC entitlement request (needed only for PCC paths; nothing in v0.1 depends on it), EDGAR contact string, repo, CLAUDE.md, phase skills | Accounts active; entitlement requested; `swift build` and `swift test` pass |
 | 1 | v0.1 | JSON Schemas for all objects and envelopes (§5), Swift types, round-trip tests, CI decision | Round-trip passes for every schema and example |
 | 2 | v0.1 | EDGAR data layer: submissions, archives, XBRL, ticker history, section splitter, `AsOfScope`, cache, cassettes, coverage recording | Fixture tests pass, including as-of, accession-scope, restatement, and coverage-gap cases |
 | 3 | v0.1 | Deterministic EDGAR tools + evidence model; testbench skeleton with first retrieval cases | Tools return Evidence with stable IDs and coverage; bench runs in replay mode |
-| 4 | v0.1 | Model layer: on-device, PCC, MLX providers; profiles incl. `localOnly` enforcement; budgets; tracing | Smoke prompt per provider; budgets enforced; network provider rejected by `localOnly` profiles |
+| 4 | v0.1 | Model layer: on-device and MLX providers; PCC provider behind availability/entitlement detection; profiles with `local` default and `localOnly` enforcement; budgets; tracing | Smoke prompt on `local`; with PCC unavailable, `interactive` falls back and records why; network provider rejected by `localOnly` profiles |
 | 5 | v0.1 | v0.1 pipelines, checker (assertions, judge, causation, advice), refusals; CLI `receipts brief|catalysts|events|trace` | CLI produces checked briefs with coverage for all v0.1 capabilities on fixture data |
-| 6 | v0.1 | Testbench v1: v0.1 datasets incl. held-out, completeness, judge calibration; E1, E3, E4 | Baseline report committed; v0.1 gates evaluated |
+| 6 | v0.1 | Testbench v1 on `local`: v0.1 datasets incl. held-out, completeness, judge calibration; E1, E4. PCC host app (§6.5) and E3 if the entitlement has been granted | Baseline report committed; v0.1 gates evaluated on `local` |
 | 7 | **v0.1** | Release: README with results and checker examples, schemas published | v0.1 release gates met (testbench §7) |
 | 8 | v0.2 | Price provider, unadjusted bars + splits, exchange calendar; Overview, Explain move (explanation kinds), Narrate | Fixture tests incl. split and early-close cases; v0.2 datasets seeded |
 | 9 | v0.2 | `receiptsd`: HTTP/SSE, MCP, launchd plist, token auth, `retain`, data directory rules | Contract tests against envelope schemas pass |
@@ -882,7 +916,7 @@ item passes. Claude Code then proposes commits (`/commit-plan`); the maintainer 
 
 | # | Question | Needed by |
 |---|---|---|
-| Q1 | Can a command-line service (`receiptsd`) use PCC? | Phase 9 |
+| Q1 | Can a SwiftPM command-line tool (CLI, `receiptsd`, bench) use PCC at all? Assumed **no**; designs do not depend on it. Revisit only if Apple documents a path | Phase 9 |
 | Q2 | Tool calling and guided generation support for custom `LanguageModel` providers | Phase 4 |
 | Q3 | Token-usage reporting per provider | Phase 4 |
 | Q4 | Price provider choice, limits, and redistribution terms | Phase 8 |

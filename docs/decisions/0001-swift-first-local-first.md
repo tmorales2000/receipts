@@ -1,6 +1,6 @@
 # 0001 — Swift-first, local-first
 
-**Status:** Accepted · **Date:** 2026-12-02
+**Status:** Accepted, amended by [0007](0007-pcc-optional.md) · **Date:** 2026-12-02
 
 ## Context
 

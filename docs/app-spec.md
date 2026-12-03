@@ -1,6 +1,6 @@
 # Receipts — Mac + iOS App Specification
 
-**Version:** 0.2 (draft) · **Date:** December 2026 · **Release:** v0.3 · **Depends on:** `agent-spec.md` (schemas,
+**Version:** 0.3 (draft) · **Date:** December 2026 · **Release:** v0.3 · **Depends on:** `agent-spec.md` (schemas,
 pipelines, profiles), `testbench-spec.md` (voice and UI-adjacent evals)
 
 ---
@@ -75,7 +75,7 @@ or any server of our own.
 |---|---|
 | Price data provider + API key | Key stored in Keychain; link to provider signup |
 | EDGAR contact email | Required by SEC for the User-Agent; stored locally |
-| Model profile | `interactive` (default) / `interactive-offline` (macOS, when a local model is installed) |
+| Model profile | `interactive` (default; PCC when available, otherwise on-device + local model) / `interactive-offline` (macOS, when a local model is installed) |
 | Reasoning level for PCC | Light / Moderate (default) / Deep |
 | Speak answers | Off by default |
 | Show traces | Off by default; enables the trace footer and trace viewer |
@@ -150,13 +150,14 @@ SwiftData: BriefRecord (Brief JSON + metadata), for History only
 | A1 | App shell, Settings, in-process agent, text Ask → Brief (no streaming) | Ask "What's AAPL been doing?" returns a checked brief with coverage on device |
 | A2 | Streaming progress, receipts view, dropped-claims disclosure, trace footer | All brief elements render from a live run and from a stored fixture |
 | A3 | Voice input, ticker confirmation, spoken answers | Voice ticker eval (testbench §4.12) meets its gate on device |
-| A4 | History, As-of mode, PCC quota UI, offline profile on macOS | Quota states verified with Xcode's simulated quota options |
+| A4 | History, As-of mode, PCC quota UI, offline profile on macOS | Quota states verified with Xcode's simulated quota options; PCC paths verified on a physical device (PCC does not currently work in simulators) |
 | A5 | Accessibility pass with VoiceOver, Dynamic Type, keyboard nav; TestFlight | VoiceOver walkthrough script passes; TestFlight build installed |
 
 ## 9. Open questions
 
 | # | Question | Needed by |
 |---|---|---|
-| AQ1 | Does the PCC entitlement apply to TestFlight builds during development? | A1 |
+| AQ1 | ~~Does the PCC entitlement apply to TestFlight builds?~~ Resolved: Apple supports testing PCC via TestFlight and ad hoc distribution for eligible developers; development builds need the entitlement too. | — |
+| AQ4 | Without the entitlement (e.g., someone building from source), the app must run on `interactive-offline` / on-device only, with a clear notice. Confirm the failure mode is a catchable error, not a crash, and gate PCC construction accordingly. | A1 |
 | AQ2 | Contextual vocabulary support in the current transcription API | A3 |
 | AQ3 | App Store distribution vs TestFlight-only for v0.1 | A5 |
