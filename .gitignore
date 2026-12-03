@@ -1,0 +1,33 @@
+# macOS
+.DS_Store
+
+# SwiftPM
+.build/
+.swiftpm/
+Package.resolved.bak
+
+# Xcode
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+build/
+
+# Claude Code (local, per-user)
+.claude/settings.local.json
+
+# Secrets and local config — never commit
+.env
+*.env
+*.p8
+*.p12
+*.mobileprovision
+
+# Testbench: third-party price data is local-only (see Bench/Cassettes/README.md)
+Bench/Cassettes/prices/
+Bench/Results/local/
+
+# Runtime data
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
