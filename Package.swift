@@ -56,5 +56,6 @@ let package = Package(
         // Tests (Swift Testing)
         .testTarget(name: "ReceiptsCoreTests", dependencies: ["ReceiptsCore"]),
         .testTarget(name: "ReceiptsDataTests", dependencies: ["ReceiptsData"]),
+        .testTarget(name: "ReceiptsModelsTests", dependencies: ["ReceiptsModels"]),
     ]
 )
