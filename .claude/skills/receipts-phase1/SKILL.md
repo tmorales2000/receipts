@@ -1,6 +1,7 @@
 ---
+name: receipts-phase1
 description: Phase 1 — JSON Schemas, Swift types, round-trip tests, CI, remaining phase commands
-allowed-tools: Bash, Read, Write, Edit, Glob, Grep
+disable-model-invocation: true
 ---
 
 # Phase 1: Schemas, types, CI
@@ -23,9 +24,10 @@ Reference: docs/agent-spec.md §5 (schemas, incl. §5.9 Coverage and §5.10 enve
    example, validate it against its JSON Schema, decode, and compare. Use a small schema
    validator dependency or a vendored one; record the choice in docs/decisions/.
 4. Add example JSON documents under `schemas/examples/` (one per schema). Tests validate them.
-5. Generate `.claude/commands/receipts/phase2.md` … `phase11.md` from the template in
-   `.claude/commands/receipts/_template.md`, one per row of agent-spec.md §14, with steps drawn
-   from the referenced sections and a test checklist that matches the row's "Done when".
+5. Generate `.claude/skills/receipts-phase2/SKILL.md` … `receipts-phase11/SKILL.md` from
+   `.claude/templates/phase-skill.md`, one per row of agent-spec.md §14, with steps drawn from the
+   referenced sections and a test checklist that matches the row's "Done when". Keep
+   `disable-model-invocation: true` in every phase skill.
 6. CI: confirm a GitHub-hosted macOS runner image with Xcode 27 exists. If yes, set the runner
    label in `.github/workflows/ci.yml` and enable push/pull_request triggers. If not, record that
    in docs/decisions/ and leave CI on manual dispatch.
@@ -35,8 +37,12 @@ Reference: docs/agent-spec.md §5 (schemas, incl. §5.9 Coverage and §5.10 enve
 - [ ] `swift test` passes, including round-trip tests for every schema
 - [ ] Every file in `schemas/examples/` validates against its schema
 - [ ] Every response example includes `coverage`; every example with claims includes `evidence`
-- [ ] Phase commands 2–11 exist and reference the right spec sections
+- [ ] Phase skills 2–11 exist, each with `disable-model-invocation: true`, and reference the right spec sections
 - [ ] CI status recorded (enabled, or decision record explaining why not)
 
 ## Done
 Report: 'Phase 1 complete. All tests passed.' or list failures.
+
+## Commit
+When the checklist passes, follow the commit-plan skill: propose commits and messages for the
+maintainer. Do not stage, commit, or push.

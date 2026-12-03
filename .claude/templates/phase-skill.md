@@ -1,6 +1,8 @@
+<!-- Template for .claude/skills/receipts-phaseN/SKILL.md. Not a skill itself. -->
 ---
-description: One-line description shown in the Claude Code command picker
-allowed-tools: Bash, Read, Write, Edit, Glob, Grep
+name: receipts-phaseN
+description: Phase N — one-line description shown in the / menu
+disable-model-invocation: true
 ---
 
 # Phase N: Title
@@ -20,3 +22,7 @@ Reference: docs/<spec>.md §<sections>
 
 ## Done
 Report: 'Phase N complete. All tests passed.' or list failures.
+
+## Commit
+When the checklist passes, follow the commit-plan skill: propose commits and messages for the
+maintainer. Do not stage, commit, or push.

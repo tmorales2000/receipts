@@ -1,6 +1,7 @@
 ---
+name: receipts-phase0
 description: Phase 0 — maintainer setup checklist (accounts, entitlement, keys)
-allowed-tools: Read, WebFetch
+disable-model-invocation: true
 ---
 
 # Phase 0: Setup
@@ -33,3 +34,7 @@ Reference: docs/agent-spec.md §14 (Phase 0) and §15 (open questions).
 - [ ] Xcode 27 toolchain verified; `swift build` and `swift test` pass
 - [ ] EDGAR contact string and price-provider key ready (not in repo)
 - [ ] Hooks installed
+
+## Commit
+When the checklist passes, follow the commit-plan skill: propose commits and messages for the
+maintainer. Do not stage, commit, or push.

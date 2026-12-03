@@ -16,21 +16,49 @@
       "Bash(xcodebuild *)",
       "Bash(xcrun *)",
       "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Bash(git add *)",
-      "Bash(git commit *)",
+      "Bash(git show *)",
       "Bash(ls *)",
       "Bash(mkdir *)",
       "Bash(python3 -m json.tool *)"
     ],
     "deny": [
       "Bash(rm -rf *)",
-      "Bash(git push --force *)",
-      "Bash(git push -f *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git push)",
+      "Bash(git reset *)",
+      "Bash(git restore *)",
+      "Bash(git stash *)",
+      "Bash(git stash)",
+      "Bash(git rebase *)",
+      "Bash(git merge *)",
+      "Bash(git checkout *)",
+      "Bash(git tag *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh repo *)",
+      "Bash(gh release *)",
       "Read(Bench/Datasets/heldout/**)",
       "Read(~/ReceiptsHeldout/**)",
       "Read(~/Library/Application Support/Receipts/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block_git_writes.py"
+          }
+        ]
+      }
     ]
   }
 }
