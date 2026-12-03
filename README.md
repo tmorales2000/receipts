@@ -5,17 +5,22 @@
 Ask a question about a company's stock: *What has it been doing? Why did it move on that day?
 What's coming up? What changed in its latest filing?* Receipts answers from SEC filings and price
 data, and checks every number, date, and statement against the evidence before you see it.
-Claims it can't back up are removed, and it shows you what it removed.
+Claims that fail the check are removed, and it shows you what it removed.
 
-> **Status: design phase.** Specs are written; code is not. See [docs/](docs/).
+> **Status: design phase.** Specs are written; code is not. See [docs/](docs/) and the roadmap
+> below.
 
 ## What it does
 
-- **Overview, explain a move, upcoming events, filing questions, what changed**, for one ticker at
-  a time.
+- **Filing questions, what changed, upcoming events, material events**, and later **overview** and
+  **explain a move**, for one ticker at a time.
 - **Point-in-time answers.** Ask "as of" any past date and Receipts only uses data that existed
   then.
 - **Receipts.** Every claim links to the exact filing section, XBRL fact, or price data behind it.
+- **Honest coverage.** Every answer says what was checked. "Nothing found" and "couldn't check" are
+  never the same answer.
+- **Measured verification.** The claim checker's accuracy, and how much of a complete answer
+  survives it, are published with each release.
 - **Runs on your devices.** Apple Foundation Models on device and on Private Cloud Compute, or a
   local MLX model. No API keys for the model, no accounts, no telemetry.
 - **Three front ends, one agent:** a Mac + iOS app with voice input, a CLI, and `receiptsd`, a
@@ -38,6 +43,15 @@ Claims it can't back up are removed, and it shows you what it removed.
   only where it earns its keep.
 - **Measured.** A Swift testbench scores retrieval, grounding, refusals, and cost separately,
   across models, on recorded data.
+
+## Roadmap
+
+| Release | Contents |
+|---|---|
+| v0.1 | Agent library, SEC EDGAR only: filing questions, what changed, upcoming events, material events; claim checker; CLI; testbench with published results |
+| v0.2 | Price data, overview, explain a move, `receiptsd` (HTTP + MCP), model comparisons |
+| v0.3 | Mac + iOS app with voice input |
+| v0.4 | Core AI provider, more providers, expanded evaluation |
 
 ## Documentation
 
