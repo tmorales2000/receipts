@@ -1,0 +1,12 @@
+// PCCHost.xcconfig — the Bench/PCCHost app that runs Private Cloud Compute experiments
+// (agent-spec §6.5). It exists only to use PCC, so it always needs the entitlement: build it only
+// if your team holds Apple's PCC entitlement. See docs/development-setup.md.
+
+#include "Base.xcconfig"
+
+PRODUCT_NAME = PCCHost
+PRODUCT_BUNDLE_IDENTIFIER = $(BUNDLE_ID_PREFIX).Receipts.PCCHost
+CODE_SIGN_ENTITLEMENTS = Config/Entitlements/PCCHost.entitlements
+
+// Always compile the PCC code paths in this target.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) PCC_ENABLED

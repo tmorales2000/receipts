@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- macOS sandbox; ignored on iOS -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Outbound network: SEC EDGAR, the price provider, and Private Cloud Compute -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Requires Apple's PCC entitlement on the signing team (docs/decisions/0007-pcc-optional.md) -->
+	<key>com.apple.developer.private-cloud-compute</key>
+	<true/>
+</dict>
+</plist>

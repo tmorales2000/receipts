@@ -1,0 +1,32 @@
+// Base.xcconfig — build settings shared by every Xcode target in this repo.
+//
+// Personal values (signing team, bundle ID prefix, PCC opt-in) are NOT set here. They live in
+// Config/Local.xcconfig, which is git-ignored. Copy Config/Local.xcconfig.example to
+// Config/Local.xcconfig and fill it in. See docs/development-setup.md.
+//
+// Defaults below let the project open and build for anyone; Local.xcconfig overrides them.
+
+// ── Defaults (overridden by Local.xcconfig) ─────────────────────────────────────────────────────
+BUNDLE_ID_PREFIX = com.example
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+
+// PCC is off unless you opt in. Building with the PCC entitlement requires your team to hold
+// Apple's Private Cloud Compute entitlement (docs/decisions/0007-pcc-optional.md).
+RECEIPTS_PCC_ENABLED = NO
+
+// ── Personal overrides ──────────────────────────────────────────────────────────────────────────
+// Optional include: the build still works when Local.xcconfig does not exist.
+#include? "Local.xcconfig"
+
+// ── Derived settings (do not edit per person) ───────────────────────────────────────────────────
+// Swift sees the PCC_ENABLED condition only when RECEIPTS_PCC_ENABLED = YES, so code that
+// constructs PrivateCloudComputeLanguageModel is compiled out otherwise.
+RECEIPTS_PCC_CONDITION_YES = PCC_ENABLED
+RECEIPTS_PCC_CONDITION_NO =
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(RECEIPTS_PCC_CONDITION_$(RECEIPTS_PCC_ENABLED))
+
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+MACOSX_DEPLOYMENT_TARGET = 27.0
+IPHONEOS_DEPLOYMENT_TARGET = 27.0

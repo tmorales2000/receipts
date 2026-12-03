@@ -1,0 +1,17 @@
+// Local.xcconfig — YOUR personal build settings. Never committed (.gitignore lists it).
+//
+//   cp Config/Local.xcconfig.example Config/Local.xcconfig
+//
+// Then edit the values below. Base.xcconfig includes this file automatically.
+
+// Your Apple Developer Team ID (10 characters). Find it at developer.apple.com > Account >
+// Membership details, or in Xcode > Settings > Accounts.
+DEVELOPMENT_TEAM = YOURTEAMID
+
+// Reverse-DNS prefix for bundle IDs, normally a domain you control. The app becomes
+// $(BUNDLE_ID_PREFIX).Receipts and the PCC host app $(BUNDLE_ID_PREFIX).Receipts.PCCHost.
+BUNDLE_ID_PREFIX = com.yourdomain
+
+// Set to YES only if your team has been granted Apple's Private Cloud Compute entitlement.
+// With NO, the app builds without the entitlement and PCC code is compiled out.
+RECEIPTS_PCC_ENABLED = NO

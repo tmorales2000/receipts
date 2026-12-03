@@ -1,0 +1,12 @@
+// App.xcconfig — the Receipts app target (Mac + iOS). Set as the target's base configuration
+// for both Debug and Release. See docs/development-setup.md.
+
+#include "Base.xcconfig"
+
+PRODUCT_NAME = Receipts
+PRODUCT_BUNDLE_IDENTIFIER = $(BUNDLE_ID_PREFIX).Receipts
+
+// Entitlements: the PCC variant is used only when you opt in via Local.xcconfig.
+RECEIPTS_APP_ENTITLEMENTS_YES = Config/Entitlements/Receipts-PCC.entitlements
+RECEIPTS_APP_ENTITLEMENTS_NO = Config/Entitlements/Receipts.entitlements
+CODE_SIGN_ENTITLEMENTS = $(RECEIPTS_APP_ENTITLEMENTS_$(RECEIPTS_PCC_ENABLED))

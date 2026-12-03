@@ -16,6 +16,9 @@ build/
 # Claude Code (local, per-user)
 .claude/settings.local.json
 
+# Personal Xcode build settings: team, bundle ID prefix, PCC opt-in (docs/development-setup.md)
+Config/Local.xcconfig
+
 # Secrets and local config — never commit
 .env
 *.env
