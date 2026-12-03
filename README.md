@@ -64,7 +64,10 @@ Claims that fail the check are removed, and it shows you what it removed.
 
 ## Requirements (planned)
 
-macOS 27 / iOS 27, Apple Silicon, Xcode 27, an Apple Intelligence–capable device.
+macOS 27 / iOS 27, Apple Silicon, Xcode 27, an Apple Intelligence–capable device. No API keys and
+no special Apple access for v0.1: it runs on the on-device model plus a local model. Apple's
+Private Cloud Compute is an optional upgrade that requires Apple's PCC entitlement on the team that
+signs the build.
 
 ## License
 

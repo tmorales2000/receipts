@@ -14,7 +14,8 @@ Reference: docs/agent-spec.md §14 (Phase 0) and §15 (open questions).
 1. Apple Developer Program membership active under Tony Morales.
 2. App Store Small Business Program enrollment (needed for no-cost Private Cloud Compute access).
 3. Request the Private Cloud Compute managed entitlement (developer.apple.com/private-cloud-compute).
-   Record the request date in docs/decisions/0004-pcc-entitlement.md when the answer arrives.
+   Record the request date, and later the answer, under "Entitlement status" in
+   docs/decisions/0007-pcc-optional.md. Nothing in v0.1 waits on it (agent-spec §6.1).
 4. Xcode 27 installed; `xcodebuild -version` and `swift --version` recorded.
 5. SEC EDGAR contact string decided (format: "Receipts/0.1 name@example.com"). Not committed;
    entered in the CLI/app settings at runtime.
