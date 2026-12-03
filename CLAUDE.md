@@ -26,6 +26,8 @@ propose commits with `/commit-plan`. **The maintainer makes every commit and pus
 - `.claude/skills/` — phase skills (`receipts-phaseN`) and `commit-plan`
 - `.claude/templates/phase-skill.md` — template for new phase skills (not a skill itself)
 - `.claude/hooks/block_git_writes.py` — blocks git and gh commands that change repository state
+- `scripts/tests/test_hooks.sh` — tests for the git-write hook and pre-commit checks; run it after
+  changing any hook
 
 ## Hard rules
 
