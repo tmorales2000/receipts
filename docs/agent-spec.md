@@ -1,6 +1,6 @@
 # Receipts — Research Agent Specification
 
-**Version:** 0.1 (draft) · **Date:** December 2026 · **Owner:** Tony Morales
+**Version:** 0.2 (draft) · **Date:** December 2026 · **Owner:** Tony Morales
 **Repository:** `receipts` (public) · **Status:** Not started
 
 > **Working name.** "Receipts" is a placeholder. Rename freely; module and binary names in this
@@ -15,6 +15,21 @@ Companion documents in this folder:
 | `testbench-spec.md` | Swift testbench: datasets, metrics, experiments, release gates |
 
 ---
+
+### Changes in 0.2
+
+From an external design review. Details in each section.
+
+| Area | Change | Sections |
+|---|---|---|
+| Release scope | Four releases. **v0.1 is EDGAR-only**: no price provider, no `receiptsd`, no app. | 2.5, 14 |
+| Checker | Numeric claims carry structured assertions (concept, entity, period, unit, value) matched as a whole. Headline references a checked claim. "Guarantee" language replaced with "evaluated verification". | 2.1, 2.4, 5.3, 8 |
+| Coverage | Every response carries a typed `coverage` block. An empty result is never ambiguous. | 5.9, 5.10, 10 |
+| Material events | Public `disruption` severity removed. Receipts reports event type and filing facts; impact policy belongs to the caller. | 5.5, 5.6 |
+| Temporal | Accession lookups resolve through the as-of-filtered filing set; unadjusted prices plus split table; CIK-keyed ticker history; exchange calendar; caller facts are the caller's responsibility. | 4.3 |
+| Causation | *Explain a move* labels each explanation: documented, contributing, timing only, or none. | 5.3, 10.3 |
+| Envelopes | Normative schemas for every request and response envelope. Every response with claims carries the cited evidence. | 5.7, 5.10 |
+| Runtime data | Storage outside any repo; `retain: false` request option; `batch-local` can never use a network model; three data classes. | 6.2, 11, 12, 13 |
 
 ## 1. How to use this document
 
@@ -39,7 +54,11 @@ question; never make a consequential assumption silently.
 
 **Answer research questions about one US-listed company's stock, as of a given point in time,
 using public SEC filings and price data, and return a typed brief in which every claim carries a
-receipt pointing at the exact evidence behind it.**
+receipt pointing at the evidence behind it, checked by a verification step whose accuracy is
+measured.**
+
+The checker reduces unsupported claims; it does not make them impossible. Its error rates are
+reported by the testbench (`testbench-spec.md` §5) and stated in the README.
 
 ### 2.2 What it does
 
@@ -51,7 +70,7 @@ receipt pointing at the exact evidence behind it.**
 | **Filing question** | "Does the latest 10-Q mention going-concern doubt?" |
 | **What changed** | "What's new in their risk factors since last quarter?" |
 | **Catalyst list** (programmatic) | Typed list of dated events for a ticker and horizon |
-| **Material events scan** (programmatic) | Typed list of recent events that commonly cause large or discontinuous price moves |
+| **Material events scan** (programmatic) | Typed list of recent material filing events (offerings, M&A, delisting notices, reverse splits, going-concern doubt, …) with stated facts |
 | **Narrate facts** (programmatic) | Plain-language explanation of caller-supplied metrics, grounded in those facts plus filings |
 
 Every capability accepts an **`asOf`** timestamp. The agent behaves as if it were that moment:
@@ -83,13 +102,28 @@ testbench.
    over text. Never the whole document.
 4. **Design to the context window, not around it.** Every step has a token budget sized for the
    model that runs it (§7). Fitting the budget is a requirement, not an optimization.
-5. **Receipts or it didn't happen.** A claim without verifiable evidence is removed before the
-   caller sees it.
-6. **Point-in-time by construction.** `asOf` filtering happens in the data layer, below the model,
+5. **Receipts or it didn't happen.** A claim the checker cannot verify against its cited evidence
+   is removed before the caller sees it, and the removal is reported. Verification is evaluated,
+   not assumed.
+6. **Say what was covered.** Every response states which sources were checked and whether
+   coverage was complete. "No events found" and "could not check" are different answers.
+7. **Point-in-time by construction.** `asOf` filtering happens in the data layer, below the model,
    so the model cannot see the future even by mistake.
-7. **Local-first, model-agnostic.** Default to Apple Foundation Models (on-device, then Private
+8. **Local-first, model-agnostic.** Default to Apple Foundation Models (on-device, then Private
    Cloud Compute). Any `LanguageModel`-conforming provider can be swapped in, including a local
    MLX or Core AI model. The testbench compares them on the same evals.
+
+### 2.5 Release scope
+
+| Release | Contents | Data sources |
+|---|---|---|
+| **v0.1** | ReceiptsKit; capabilities: *Filing question*, *What changed*, *Upcoming events*, *Catalyst list*, *Material events scan*; claim checker; refusals; `receipts` CLI; testbench v1 | SEC EDGAR only |
+| **v0.2** | Price data; *Overview*, *Explain a move*, *Narrate*; `receiptsd` (HTTP/SSE + MCP); model comparison results | EDGAR + price provider |
+| **v0.3** | Mac + iOS app with voice (`app-spec.md`) | same |
+| **v0.4** | Core AI provider, additional providers, expanded evaluation | same |
+
+v0.1 needs no price provider and no API keys, so anyone with a supported Mac can clone it and run
+it. It also keeps third-party data licensing out of the first release.
 
 ---
 
@@ -169,35 +203,45 @@ receipts/
 
 ### 4.1 Sources
 
-| Source | Used for | Key needed | Notes |
-|---|---|---|---|
-| SEC EDGAR submissions (`data.sec.gov/submissions/CIK##########.json`) | Filing list: form type, filing date, acceptance time, 8-K item codes, accession numbers, primary document | No | Requires descriptive `User-Agent` with contact email; ≤10 requests/s |
-| EDGAR archives | Filing documents and exhibits (e.g., 8-K Ex. 99.1) | No | Same rules |
-| EDGAR XBRL company facts (`data.sec.gov/api/xbrl/companyfacts/…`) | Reported financial figures with period and filing reference | No | Facts carry `filed` date and accession; used for as-of filtering |
-| EDGAR ticker↔CIK map | Ticker resolution | No | Refreshed daily into cache |
-| Price provider (pluggable) | Daily OHLCV bars | Depends on provider | v0.1 ships a Polygon/Massive provider (user's own key) and a fixture provider for tests |
+| Source | Used for | Key needed | Release | Notes |
+|---|---|---|---|---|
+| SEC EDGAR submissions (`data.sec.gov/submissions/CIK##########.json`) | Filing list: form type, filing date, acceptance time, 8-K item codes, accession numbers, primary document | No | v0.1 | Requires descriptive `User-Agent` with contact email; ≤10 requests/s |
+| EDGAR archives | Filing documents and exhibits (e.g., 8-K Ex. 99.1) | No | v0.1 | Same rules |
+| EDGAR XBRL company facts (`data.sec.gov/api/xbrl/companyfacts/…`) | Reported financial figures with concept, period, unit, and filing reference | No | v0.1 | Facts carry `filed` date and accession; used for as-of filtering |
+| EDGAR ticker↔CIK map | Ticker resolution | No | v0.1 | Cached daily; history kept (§4.3) |
+| Price provider (pluggable) | **Unadjusted** daily OHLCV bars and corporate actions (splits) | Depends on provider | v0.2 | v0.2 ships one provider (user's own key) and a fixture provider for tests |
 
-> ⚠ **News is out of scope for v0.1.** Explanations rely on filings and press-release exhibits.
-> This is stated plainly in the README and in briefs ("filings-based"). A `NewsProvider` protocol
-> is reserved for later.
+> ⚠ **News is out of scope.** Explanations rely on filings and press-release exhibits. This is
+> stated plainly in the README and in every brief's limitations. A `NewsProvider` protocol is
+> reserved for later.
 
-> ❓ **Free price data.** Polygon's free tier is the default. Before Phase 2, confirm its current
-> limits are adequate for interactive use and decide whether a second provider is needed.
+> ❓ **Price data for v0.2.** Choose the provider and confirm its limits and redistribution terms
+> before Phase 8.
 
 ### 4.2 Interfaces
 
 *Illustrative.*
 
 ```swift
+/// The only handle pipelines hold. Created once per request from `asOf`; every accessor takes it.
+public struct AsOfScope: Sendable { public let asOf: Date }
+
 public protocol FilingSource: Sendable {
-    func filings(cik: CIK, asOf: Date) async throws -> [FilingRef]          // metadata only
+    func filings(cik: CIK, in scope: AsOfScope) async throws -> [FilingRef]   // metadata only, filtered
     func document(_ ref: FilingRef, part: DocumentPart) async throws -> Document
+    // FilingRef has no public initializer: it can only come from filings(cik:in:), so a
+    // pipeline cannot fetch a document outside its scope.
 }
 public protocol FactsSource: Sendable {
-    func facts(cik: CIK, concepts: [XBRLConcept], asOf: Date) async throws -> [ReportedFact]
+    func facts(cik: CIK, concepts: [XBRLConcept], in scope: AsOfScope) async throws -> [ReportedFact]
 }
-public protocol PriceProvider: Sendable {
-    func dailyBars(ticker: Ticker, from: Date, to: Date, asOf: Date) async throws -> [Bar]
+public protocol PriceProvider: Sendable {                                    // v0.2
+    func dailyBars(cik: CIK, from: Date, to: Date, in scope: AsOfScope) async throws -> [Bar]   // unadjusted
+    func splits(cik: CIK, in scope: AsOfScope) async throws -> [Split]
+}
+public protocol CoverageRecorder: Sendable {
+    func checked(_ source: String, expected: Int?, retrieved: Int)
+    func gap(_ source: String, reason: GapReason, detail: String?)
 }
 public protocol SectionSplitter: Sendable {
     func sections(of doc: Document) throws -> [Section]   // 10-Q/10-K Items, 8-K Items, exhibits
@@ -211,12 +255,16 @@ public protocol SectionSplitter: Sendable {
 | Data | Visible when |
 |---|---|
 | Filing | `acceptanceDateTime ≤ asOf` |
+| Filing section or exhibit requested by accession | Only if that accession is in the request's as-of-filtered filing set. Tools take a `FilingRef` obtained from that set, never a raw accession string. |
 | XBRL fact | Its `filed` date ≤ `asOf` date **and** its accession is visible |
-| Daily bar for date D | D's session close (16:00 America/New_York) ≤ `asOf` |
-| Ticker↔CIK mapping | Current map (known limitation: historical ticker changes; logged as a warning when detected) |
+| Daily bar for date D (v0.2) | D's actual session close ≤ `asOf`. Session times come from an exchange calendar that includes early closes and holidays. |
+| Price level (v0.2) | Bars are stored **unadjusted**. Split adjustment, when needed for a statistic, uses only splits effective ≤ `asOf`. |
+| Ticker ↔ company | Resolved through CIK-keyed ticker history: a ticker means the company that held it at `asOf`. Ticker reuse and changes are handled; when history is missing, the brief carries a limitation. |
+| Caller-supplied facts (`Narrate`) | Not checkable against `asOf`. The caller is responsible for their point-in-time correctness; documented in the API. |
 
 These filters MUST be applied inside the data layer, before anything reaches a tool result. No
-API exists to fetch unfiltered data from inside a pipeline.
+API exists to fetch unfiltered data from inside a pipeline, and the type system enforces it:
+pipeline code only ever holds an `AsOfScope`, and every data accessor requires one.
 
 > ⚠ Restated financials: XBRL company facts include later restatements of earlier periods. The
 > `filed`/accession filter excludes them when `asOf` precedes the restating filing. Tests cover this.
@@ -295,20 +343,40 @@ public struct Brief: Codable, Sendable {
     public var schemaVersion: String
     public var query: Query
     public var status: BriefStatus            // .answered, .partial, .insufficientEvidence, .refused, .failed
-    public var headline: String               // one sentence, itself a checked claim
+    public var headlineClaimID: String?       // ID of a surviving claim; nil only if no claim survived
     public var claims: [Claim]                // only claims that passed the checker
     public var dropped: [DroppedClaim]        // claims removed by the checker, with reason
     public var evidence: [Evidence]           // everything cited by surviving claims
+    public var explanation: ExplanationKind?  // set for .explainMove (§10.3)
+    public var coverage: Coverage             // §5.9
     public var limitations: [String]          // e.g. "filings-based; no news coverage"
     public var refusal: Refusal?              // set when status == .refused
-    public var traceID: String
+    public var traceID: String?               // nil when the request set retain: false
 }
 public struct Claim: Codable, Sendable {
     public var id: String
     public var text: String
     public var kind: ClaimKind                // .numeric, .date, .event, .qualitative
+    public var assertions: [Assertion]        // required for .numeric and .date; see below
     public var evidenceIDs: [String]          // ≥ 1, all present in `evidence`
-    public var check: CheckResult             // how it passed (§8)
+    public var check: CheckResult             // which checks ran and their outcomes (§8)
+}
+/// A structured statement of one value the claim makes. The checker matches the whole set of
+/// fields, not just the value.
+public struct Assertion: Codable, Sendable {
+    public var concept: String                // XBRL concept (e.g. "us-gaap:Revenues") or tool value name
+    public var entity: String                 // CIK
+    public var period: DateInterval?          // reporting period or instant
+    public var unit: String                   // "USD", "shares", "pct", "date"
+    public var value: Decimal?
+    public var date: Date?
+    public var evidenceID: String
+}
+public enum ExplanationKind: String, Codable, Sendable {
+    case documented                           // a filing explicitly attributes the move or reports the triggering event
+    case contributingEvent                    // a material event in the window plausibly contributed; not attributed by the source
+    case timingOnly                           // filings exist in the window but none speaks to the move
+    case none                                 // no filing-based explanation found
 }
 ```
 
@@ -332,44 +400,51 @@ public struct CatalystEvent: Codable, Sendable {
 ```swift
 public struct MaterialEvent: Codable, Sendable {
     public var ticker: String
-    public var type: EventType
+    public var type: EventType                // §5.6
     public var occurredAt: Date               // acceptance time of the source filing
-    public var disruption: Disruption         // .routine, .notable, .disruptive — deterministic by type (§5.6)
+    public var form: String                   // "8-K", "424B5", ...
+    public var items: [String]                // 8-K item codes, if any
+    public var facts: [TypedValue]            // stated facts when present (e.g. offering amount, split ratio)
     public var summary: String                // one sentence, checked
     public var evidenceIDs: [String]
 }
 ```
 
-### 5.6 EventType and deterministic mapping
+Receipts does not rate how much an event matters. Severity and impact depend on the reader's
+purpose (and, for many events, on facts like deal size relative to the company), so callers apply
+their own policy to `type` and `facts`.
 
-Event types come from filing metadata wherever possible, with no model involved.
+### 5.6 EventType: deterministic mapping
 
-| Source signal | `EventType` | `Disruption` |
-|---|---|---|
-| 8-K Item 2.02 | `earningsRelease` | notable |
-| 8-K Item 1.01 / 1.02 | `materialAgreement` / `agreementTermination` | notable |
-| 8-K Item 1.03 | `bankruptcy` | disruptive |
-| 8-K Item 2.01 | `acquisitionOrDisposition` | disruptive |
-| 8-K Item 3.01 | `delistingNotice` | disruptive |
-| 8-K Item 3.02 | `unregisteredSale` | notable |
-| 8-K Item 3.03 / 5.03 (split language detected) | `reverseSplit` | disruptive |
-| 8-K Item 4.01 / 4.02 | `auditorChange` / `nonReliance` | notable / disruptive |
-| 8-K Item 5.01 | `changeOfControl` | disruptive |
-| 8-K Item 5.02 | `officerChange` | notable |
-| 8-K Item 5.07 | `shareholderVoteResult` | routine |
-| 8-K Item 7.01 / 8.01 | `regFD` / `otherEvent` | routine (model may upgrade to notable with receipt) |
-| S-1, S-3, F-1, F-3 | `offeringRegistration` | notable |
-| 424B1–424B5 | `offeringPricing` | disruptive |
-| SC TO-T, SC TO-I, SC 14D9 | `tenderOffer` | disruptive |
-| DEFM14A, PREM14A | `mergerVote` | disruptive |
-| DEF 14A | `annualMeeting` | routine |
-| SC 13D (new) | `activistStake` | notable |
-| NT 10-Q, NT 10-K | `lateFiling` | notable |
-| 10-Q/10-K text: "substantial doubt … going concern" | `goingConcern` | disruptive |
-| Earnings cadence inference | `expectedEarnings` (estimated) | notable |
+Event types come from filing metadata wherever possible, with no model involved. This is a
+**classification of what kind of filing event occurred**, not a prediction of price impact.
 
-The model may **add** a summary and may **upgrade** `routine → notable` only with a cited
-receipt. It may never downgrade, and never assign `disruptive`; that comes from the table.
+| Source signal | `EventType` |
+|---|---|
+| 8-K Item 2.02 | `earningsRelease` |
+| 8-K Item 1.01 / 1.02 | `materialAgreement` / `agreementTermination` |
+| 8-K Item 1.03 | `bankruptcy` |
+| 8-K Item 2.01 | `acquisitionOrDisposition` |
+| 8-K Item 3.01 | `delistingNotice` |
+| 8-K Item 3.02 | `unregisteredSale` |
+| 8-K Item 3.03 / 5.03 (split language detected) | `reverseSplit` |
+| 8-K Item 4.01 / 4.02 | `auditorChange` / `nonReliance` |
+| 8-K Item 5.01 | `changeOfControl` |
+| 8-K Item 5.02 | `officerChange` |
+| 8-K Item 5.07 | `shareholderVoteResult` |
+| 8-K Item 7.01 / 8.01 | `regFD` / `otherEvent` |
+| S-1, S-3, F-1, F-3 | `offeringRegistration` |
+| 424B1–424B5 | `offeringPricing` |
+| SC TO-T, SC TO-I, SC 14D9 | `tenderOffer` |
+| DEFM14A, PREM14A | `mergerVote` |
+| DEF 14A | `annualMeeting` |
+| SC 13D (new) | `activistStake` |
+| NT 10-Q, NT 10-K | `lateFiling` |
+| 10-Q/10-K text: "substantial doubt … going concern" | `goingConcern` |
+| Earnings cadence inference | `expectedEarnings` (estimated) |
+
+The model writes the one-sentence `summary` and may extract `facts` from the cited section; both
+pass the checker. It never assigns or changes `type`.
 
 ### 5.7 Narrate
 
@@ -377,22 +452,26 @@ receipt. It may never downgrade, and never assign `disruptive`; that comes from 
 public struct NarrateRequest: Codable, Sendable {
     public var ticker: String
     public var asOf: Date
-    public var facts: [CallerFact]            // name, value, unit, optional description
+    public var facts: [CallerFact]            // name, value, unit, description
     public var style: NarrateStyle            // .oneSentence, .short (≤ 3 sentences)
     public var includeFilings: Bool           // also pull recent material events as context
+    public var retain: Bool                   // default true; false keeps request and facts out of traces (§12)
 }
 public struct NarrateResponse: Codable, Sendable {
     public var schemaVersion: String
     public var text: String
     public var claims: [Claim]                // each cites callerFact:<name> or filing evidence
     public var dropped: [DroppedClaim]
-    public var traceID: String
+    public var evidence: [Evidence]           // every cited item, including caller facts as Evidence
+    public var coverage: Coverage
+    public var traceID: String?
 }
 ```
 
-Caller facts become `Evidence(kind: .callerFact)`. The agent does not interpret what the facts
-mean beyond their supplied `description`, and it applies the same advice refusal rules (§9) to
-its own output: a narration MUST NOT read as a recommendation.
+Caller facts become `Evidence(kind: .callerFact)`. The agent explains them only within their
+supplied `description`, never infers why they hold, and applies the advice rules (§9) to its own
+output: a narration MUST NOT read as a recommendation. Caller facts are not checked against
+`asOf` (§4.3).
 
 ### 5.8 Trace
 
@@ -404,6 +483,9 @@ public struct Trace: Codable, Sendable {
     public var steps: [TraceStep]
     public var totals: Totals                 // tokens in/out, model calls, PCC requests, tool calls, latency
     public var quota: QuotaSnapshot?          // PCC quota status when available
+    public var provenance: Provenance         // model IDs/versions, OS build, prompt template hashes,
+                                              // inference settings, data response hashes
+    public var coverage: Coverage
     public var outcome: BriefStatus
 }
 public struct TraceStep: Codable, Sendable {
@@ -424,6 +506,51 @@ public struct TraceStep: Codable, Sendable {
 > provider does not report usage, count with the model's tokenizer where available, and otherwise
 > estimate, flagging `estimated: true` in the step.
 
+### 5.9 Coverage
+
+```swift
+public struct Coverage: Codable, Sendable {
+    public var status: CoverageStatus         // .complete, .partial, .unavailable
+    public var window: DateInterval?          // the period the request asked about
+    public var sourcesChecked: [SourceCheck]  // e.g. submissions list, N filings fetched, XBRL facts
+    public var gaps: [CoverageGap]            // what could not be checked, and why
+}
+public struct SourceCheck: Codable, Sendable {
+    public var source: String                 // "edgar.submissions", "edgar.filing", "edgar.xbrl", "prices"
+    public var itemsExpected: Int?
+    public var itemsRetrieved: Int
+}
+public struct CoverageGap: Codable, Sendable {
+    public var source: String
+    public var reason: GapReason              // .upstreamUnavailable, .fetchFailed, .budgetExhausted,
+                                              // .parseFailed, .notSupported
+    public var detail: String?                // e.g. accession that failed
+}
+```
+
+Rules:
+
+- `complete`: every source the capability depends on was reached and every relevant item in the
+  window was retrieved and processed.
+- `partial`: some items were not retrieved or processed (any gap). Results are still returned.
+- `unavailable`: a required source could not be reached at all. Lists are empty and MUST NOT be
+  read as "nothing found".
+- An empty event or catalyst list with `complete` means: no such events in the covered sources and
+  window. It does not mean none exist anywhere (no news coverage).
+
+### 5.10 Request and response envelopes
+
+Every endpoint and library entry point has a normative request and response schema in `schemas/`.
+Every response that contains claims also contains the full `evidence` those claims cite, and a
+`coverage` block.
+
+| Capability | Request | Response |
+|---|---|---|
+| Interactive capabilities | `Query` + `profile` + `retain` | `Brief` |
+| Catalyst list | `CatalystsRequest { ticker, asOf, horizonDays, profile, retain }` | `CatalystsResponse { schemaVersion, events: [CatalystEvent], evidence, coverage, traceID? }` |
+| Material events scan | `EventsRequest { ticker, asOf, lookbackDays, profile, retain }` | `EventsResponse { schemaVersion, events: [MaterialEvent], evidence, coverage, traceID? }` |
+| Narrate (v0.2) | `NarrateRequest` | `NarrateResponse` |
+
 ---
 
 ## 6. Model layer (`ReceiptsModels`)
@@ -441,7 +568,7 @@ can use any of them interchangeably.
 | Partner/third-party providers | varies | varies | no | provider terms | Bench comparisons only by default |
 
 > ❓ **PCC outside an app.** PCC requires a managed entitlement and is described for apps. Before
-> Phase 4, confirm whether `receiptsd` (a command-line service) can use PCC at all. Until
+> Phase 9, confirm whether `receiptsd` (a command-line service) can use PCC at all. Until
 > confirmed, `receiptsd` defaults to on-device + MLX.
 
 > ❓ **Custom provider capabilities.** Confirm which session features (tool calling, guided
@@ -463,6 +590,12 @@ name a model directly.
 Fallback order within a step: configured model → next model in profile's fallback list → fail the
 step with a typed error. Fallbacks are recorded in the trace. A step MUST NOT silently use a model
 with a smaller context than its budget.
+
+**Local-only profiles.** `batch-local` and `interactive-offline` are marked `localOnly`. A
+`localOnly` profile can only contain providers that run on the device (on-device Foundation
+Models, MLX, later Core AI). Profile validation rejects any network provider, and the provider
+registry refuses to hand one to a `localOnly` session, so no configuration change or fallback can
+send caller data to a network model.
 
 ### 6.3 Quota awareness
 
@@ -509,37 +642,51 @@ Rules:
 
 ## 8. Claim checker
 
-Runs after synthesis, before anything is returned. Its job is to make the guarantee in §2.1 true.
+Runs after synthesis, before anything is returned. It is a verification step with measured error
+rates (testbench §5), not a proof of truth.
 
 ### 8.1 Steps
 
-1. **Structure check.** Output parses against the schema; every `evidenceID` exists in the
-   gathered evidence set. Unknown IDs → claim dropped (`reason: unknownEvidence`).
-2. **Value check (deterministic).** Extract every number, percentage, currency amount, and date
-   from the claim text. Each MUST match a `TypedValue` in the cited evidence after normalization
-   (units, scale words like "billion", rounding to stated precision, percentage vs fraction).
-   Any unmatched value → dropped (`reason: valueMismatch`).
-3. **Temporal check.** Every cited evidence item has `publishedAt ≤ asOf`. Violation → brief
-   fails with an internal error (this indicates a data-layer bug, not a model error) and the
-   trace is flagged.
-4. **Support check (model).** Qualitative and event claims go to an on-device entailment judge:
-   given the claim and only its cited excerpts, answer `supported | unsupported | unclear`.
-   `unsupported` → dropped. `unclear` → kept only if a deterministic check also passed; otherwise
-   dropped.
-5. **Advice check.** Output is screened by the refusal classifier (§9) as a final gate. Any claim
-   that reads as a recommendation → dropped (`reason: advice`), and the event is traced.
-6. **Status.** If the headline is dropped, or more than 40% of claims are dropped, status becomes
-   `.partial`. If no claims survive, `.insufficientEvidence`.
+1. **Structure check.** Output parses against the schema; every `evidenceID` exists in the gathered
+   evidence set; numeric and date claims carry at least one `Assertion`. Failures → claim dropped
+   (`reason: unknownEvidence` or `missingAssertion`).
+2. **Assertion check (deterministic).** For each `Assertion`, the cited evidence must contain a
+   `TypedValue` that matches **all** of concept, entity, period, and unit, and whose value matches
+   after normalization (scale words, rounding to stated precision, percentage vs fraction). A
+   revenue figure from the annual period cited as quarterly fails here. → `assertionMismatch`.
+3. **Text–assertion consistency (deterministic).** Every number and date in the claim text must
+   correspond to one of the claim's assertions. A number in the text with no assertion →
+   `unassertedValue`.
+4. **Temporal check.** Every cited evidence item has `publishedAt ≤ asOf`. Violation → the request
+   fails with an internal error and the trace is flagged (a data-layer bug, not a model error).
+5. **Support check (model judge).** Runs on qualitative and event claims, and on numeric claims
+   whose evidence is prose (`kind: .filingText`) rather than structured data. Given the claim and
+   only its cited excerpts: `supported | unsupported | unclear`. `unsupported` → dropped.
+   `unclear` → dropped unless every assertion passed step 2. Numeric claims fully backed by
+   structured evidence (`xbrlFact`, `computedStat`, `callerFact`) skip the judge; the structured
+   match in step 2 is stronger than a model judgment and the testbench measures that choice.
+6. **Causation check** (*Explain a move*). Claims stating or implying that an event caused a move
+   require `explanation == .documented` and an excerpt in which the source itself attributes or
+   reports the cause. Otherwise → dropped (`reason: causalOverreach`).
+7. **Advice check.** Output is screened by the refusal classifier (§9) as a final gate. → dropped
+   (`reason: advice`), traced.
+8. **Headline and status.** `headlineClaimID` must reference a surviving claim; if the headline
+   claim was dropped, the highest-ranked surviving claim becomes the headline and the brief is
+   marked `.partial`. If more than 40% of claims are dropped, `.partial`. If none survive,
+   `.insufficientEvidence`. `coverage.status != .complete` also forces at least `.partial`.
 
-### 8.2 Relationship to toulmin
+### 8.2 What the checker cannot catch
 
-The support check (step 4) is an interface (`SupportJudge`). v0.1 ships an on-device judge. A
+- **Wrong or missing evidence.** It verifies claims against what was gathered, not that the right
+  evidence was gathered. Retrieval is measured separately (testbench §5).
+- **Omission.** Dropping claims raises precision but can make an answer useless. Completeness is
+  measured against gold key facts (testbench §5) and gated alongside supported-claim rate.
+- **Judge error.** The model judge is calibrated against human labels (testbench §4.10).
+
+### 8.3 Relationship to toulmin
+
+The support check (step 5) is an interface (`SupportJudge`). v0.1 ships an on-device judge. A
 toulmin-backed judge can be added later without changing the checker contract.
-
-> ⚠ The checker guarantees claims match their cited evidence. It does **not** guarantee the right
-> evidence was gathered. Retrieval quality is measured separately in the testbench.
-
----
 
 ## 9. Refusals and untrusted content
 
@@ -563,32 +710,39 @@ instruction-like text.
 
 ## 10. Pipelines (`ReceiptsCore`)
 
-Every pipeline: **parse → gather → select → synthesize → check → emit**. Gather is tool-only.
+Every pipeline: **parse → gather → select → synthesize → check → emit**. Gather is tool-only and
+records coverage as it goes.
 
-| Capability | Gather (tools, cheapest first) | Model steps | Expected PCC requests (interactive) |
-|---|---|---|---|
-| Overview | price stats (90d, 1y); filing list last 90d; material events; upcoming catalysts | synthesize | 1 |
-| Explain move | bars around date (gap %, volume multiple vs 30d); filings accepted in [D−3 trading days, D+1]; 8-K items; Ex. 99.1 sections | optional `summarize.section` (on-device); synthesize | 1 |
-| Upcoming | filing metadata (DEF 14A, DEFM14A, SC TO, 8-K dates); earnings cadence from prior 2.02 filings; stated dates in recent 8-Ks | synthesize (summaries only; dates are tool-derived) | 1 |
-| Filing question | filing list; section titles | `route` (on-device), bounded loop (≤ 6 tool calls), synthesize | 2–4 |
-| What changed | current and prior section; paragraph diff | synthesize over diff only | 1 |
-| Catalyst list | as Upcoming | per-event summary (on-device) | 0 |
-| Material events scan | filing metadata in window; going-concern text search in latest 10-Q/10-K | per-event summary (on-device) | 0 |
-| Narrate | caller facts; optional material events | synthesize (batch profile: MLX) | 0 in batch, 1 interactive |
+| Capability | Release | Gather (tools, cheapest first) | Model steps | Expected PCC requests (interactive) |
+|---|---|---|---|---|
+| Filing question | v0.1 | filing list; section titles | `route` (on-device), bounded loop (≤ 6 tool calls), synthesize | 2–4 |
+| What changed | v0.1 | current and prior section; paragraph diff | synthesize over diff only | 1 |
+| Upcoming | v0.1 | filing metadata (DEF 14A, DEFM14A, SC TO, 8-K dates); earnings cadence from prior 2.02 filings; stated dates in recent 8-Ks | synthesize (summaries only; dates are tool-derived) | 1 |
+| Catalyst list | v0.1 | as Upcoming | per-event summary (on-device) | 0 |
+| Material events scan | v0.1 | filing metadata in window; sections for stated facts; going-concern text search in latest 10-Q/10-K | per-event summary and fact extraction (on-device) | 0 |
+| Overview | v0.2 | price stats (90d, 1y); filing list last 90d; material events; upcoming catalysts | synthesize | 1 |
+| Explain move | v0.2 | bars around date (gap %, volume multiple vs 30d); filings accepted in [D−3 trading days, D+1]; 8-K items; Ex. 99.1 sections | optional `summarize.section` (on-device); classify explanation kind; synthesize | 1 |
+| Narrate | v0.2 | caller facts; optional material events | synthesize (batch profile: MLX) | 0 in batch, 1 interactive |
 
 ### 10.1 Deterministic tools
 
 | Tool | Returns (as Evidence) |
 |---|---|
-| `resolveTicker(text)` | Ticker, CIK, company name; candidates if ambiguous |
-| `priceStats(ticker, window, asOf)` | Range, return, volatility, max drawdown, largest daily moves, volume stats, trend slope |
-| `moveAround(ticker, date, asOf)` | Gap %, day change %, volume multiple, prior/next session context |
-| `listFilings(cik, window, forms?, asOf)` | Filing metadata incl. 8-K items |
-| `getSection(accession, item)` | Section text split into paragraph excerpts with IDs |
-| `searchSections(accession, query)` | Ranked paragraph excerpts (BM25 in v0.1; embeddings optional later) |
-| `xbrlFacts(cik, concepts, asOf)` | Reported values with period and accession |
-| `earningsCadence(cik, asOf)` | Estimated next earnings window from prior 2.02 timing |
-| `diffSections(current, prior)` | Added/changed/removed paragraphs |
+All tools run inside the request's `AsOfScope` and report to its `CoverageRecorder`. In the
+tool-calling loop the model refers to filings by the handles `listFilings` returned; an unknown or
+out-of-scope handle is an error, never a fetch.
+
+| Tool | Release | Returns (as Evidence) |
+|---|---|---|
+| `resolveTicker(text)` | v0.1 | Ticker, CIK, company name (via ticker history at `asOf`); candidates if ambiguous |
+| `listFilings(cik, window, forms?)` | v0.1 | Filing handles with metadata incl. 8-K items |
+| `getSection(filing, item)` | v0.1 | Section text split into paragraph excerpts with IDs |
+| `searchSections(filing, query)` | v0.1 | Ranked paragraph excerpts (BM25 in v0.1; embeddings optional later) |
+| `xbrlFacts(cik, concepts)` | v0.1 | Reported values with concept, period, unit, and accession |
+| `earningsCadence(cik)` | v0.1 | Estimated next earnings window from prior 2.02 timing |
+| `diffSections(current, prior)` | v0.1 | Added/changed/removed paragraphs |
+| `priceStats(cik, window)` | v0.2 | Range, return, volatility, max drawdown, largest daily moves, volume stats, trend slope (split-aware) |
+| `moveAround(cik, date)` | v0.2 | Gap %, day change %, volume multiple, prior/next session context |
 
 ### 10.2 Filing-question loop
 
@@ -598,9 +752,23 @@ limit, the loop stops and synthesis runs on what was gathered, with a limitation
 relevant was found, the status is `.insufficientEvidence`; the agent MUST NOT answer from general
 knowledge.
 
+### 10.3 Explaining a move: explanation kinds
+
+The explain-move pipeline classifies its answer before synthesis (on-device, with the candidate
+evidence):
+
+| Kind | Requires | How the brief words it |
+|---|---|---|
+| `documented` | An excerpt in the window that reports the triggering event or attributes the move (e.g., an earnings release with a guidance cut, an offering priced that day) | States the event and cites it; may say the filing reported it the same day |
+| `contributingEvent` | A material event in the window, not attributed to the move by any source | "On the same day, the company filed …" — no causal verbs |
+| `timingOnly` | Filings in the window, none relevant to the move | Lists them as context and says none explains the move |
+| `none` | No filings in the window | Says no filing-based explanation was found; notes the no-news limitation |
+
+Causal language is enforced by checker step 6. The testbench measures overreach (§5).
+
 ---
 
-## 11. `receiptsd` service API
+## 11. `receiptsd` service API (v0.2)
 
 ### 11.1 Runtime
 
@@ -608,24 +776,35 @@ knowledge.
   bind address for a private network; never `0.0.0.0` by default.
 - Auth: `Authorization: Bearer <token>`; token generated at first run, stored in Keychain, printed
   once with `receiptsd token --show`.
-- Profile per request (`profile` field), default `batch-local`. Requests for a profile using PCC
-  are rejected unless PCC availability is confirmed (§6.1).
+- Profile per request (`profile` field), default `batch-local` (local-only, §6.2). Requests for a
+  profile using PCC are rejected unless PCC availability is confirmed (§6.1).
+- All state (cache, traces, token) lives under `~/Library/Application Support/Receipts/`, never in
+  the working tree of any repository. Paths are not configurable to locations inside a git
+  working tree: `receiptsd` refuses to start if its data directory is inside one.
 - Concurrency: requests are queued; at most N concurrent model calls per provider (default 1 for
   MLX).
 
 ### 11.2 HTTP endpoints
 
+Request and response bodies are the envelopes in §5.10.
+
 | Method + path | Body → Response |
 |---|---|
-| `GET /v1/health` | → `{status, version, schemaVersion, providers: [{name, available}], cache: {...}}` |
-| `POST /v1/brief` | `Query` (+ `profile`) → `Brief`. With `Accept: text/event-stream`, streams events (§11.3), last event is the `Brief` |
-| `POST /v1/catalysts` | `{ticker, asOf, horizonDays}` → `{schemaVersion, events: [CatalystEvent], evidence, traceID}` |
-| `POST /v1/events` | `{ticker, asOf, lookbackDays}` → `{schemaVersion, events: [MaterialEvent], evidence, traceID}` |
+| `GET /v1/health` | → `{status, version, schemaVersion, providers: [{name, available, localOnly}], cache: {...}}` |
+| `POST /v1/brief` | `Query` + `profile` + `retain` → `Brief`. With `Accept: text/event-stream`, streams events (§11.3); the last event is the `Brief` |
+| `POST /v1/catalysts` | `CatalystsRequest` → `CatalystsResponse` |
+| `POST /v1/events` | `EventsRequest` → `EventsResponse` |
 | `POST /v1/narrate` | `NarrateRequest` → `NarrateResponse` |
-| `GET /v1/traces/{id}` | → `Trace` |
+| `GET /v1/traces/{id}` | → `Trace` (only for requests with `retain: true`) |
+
+`retain` defaults to `true`. With `retain: false`, the service keeps no trace, no copy of the
+request body, and no caller facts; it records only an anonymous counter (capability, status,
+latency). The response then has no `traceID`.
 
 Errors: RFC 9457 problem JSON with a stable `type` (e.g., `…/errors/unknown-ticker`,
-`…/errors/quota-exhausted`, `…/errors/upstream-unavailable`).
+`…/errors/quota-exhausted`, `…/errors/upstream-unavailable`). Upstream failures that still allow a
+partial answer return 200 with `coverage.status = partial`; failures that allow no answer return
+200 with `coverage.status = unavailable` and empty results, so clients handle one shape.
 
 ### 11.3 Streaming events
 
@@ -636,7 +815,7 @@ in-process.
 ### 11.4 MCP
 
 `receiptsd mcp` serves MCP over stdio with tools `research_brief`, `list_catalysts`,
-`material_events`, `narrate`, using the same schemas. Intended for desktop agents.
+`material_events`, `narrate`, using the same envelopes (§5.10). Intended for desktop agents.
 
 ### 11.5 Compatibility contract
 
@@ -648,50 +827,62 @@ in-process.
 
 ## 12. Observability
 
-- Every request produces a `Trace` (§5.8), stored in SQLite, retained 30 days by default.
-- `receipts trace <id>` pretty-prints a trace: steps, models, budget use, evidence, dropped claims.
-- Aggregate counters exposed at `/v1/health`: requests by capability and status, mean latency,
-  PCC requests (when applicable), dropped-claim rate.
-
----
+- Every request with `retain: true` produces a `Trace` (§5.8), stored in SQLite under
+  `~/Library/Application Support/Receipts/`, retained 30 days by default.
+- Traces record provenance: model IDs and versions, OS build, prompt template hashes, inference
+  settings, and data-source response hashes.
+- `receipts trace <id>` pretty-prints a trace: steps, models, budget use, evidence, coverage,
+  dropped claims.
+- Aggregate counters exposed at `/v1/health` (v0.2): requests by capability and status, coverage
+  status counts, mean latency, PCC requests, dropped-claim rate.
 
 ## 13. Security and privacy
 
 - No accounts, no telemetry. Nothing leaves the device except EDGAR requests, price-provider
   requests, and PCC model requests (which are handled under Apple's PCC privacy model).
+  `localOnly` profiles send nothing to any model service.
 - Provider API keys live in Keychain, never in files or logs. Logs redact any field whose name
   contains `key`, `token`, `secret`, or `password` (unit-tested).
 - `receiptsd` binds to loopback by default and requires a bearer token.
 
----
+### 13.1 Data classes
+
+| Class | Examples | Where it lives | May be published? |
+|---|---|---|---|
+| **Benchmark data** | Datasets, EDGAR cassettes, bench results produced from them | Repo (`Bench/`) | Yes, after review, and only files on the publication allowlist (testbench §8) |
+| **Interactive research** | App history, CLI traces | Device only (`Application Support`, app container) | No |
+| **Service requests** | `receiptsd` request bodies, caller facts, their traces | `Application Support` only; omitted entirely with `retain: false` | No. Never converted into fixtures, cassettes, or datasets |
+
+Bench tooling refuses to import anything from `Application Support` into `Bench/`.
 
 ## 14. Build phases
 
-| Phase | Builds | Done when |
-|---|---|---|
-| 0 | Setup: Apple Developer account, App Store Small Business Program enrollment, PCC entitlement request, EDGAR contact string, price-provider key, repo, CLAUDE.md, slash commands | Accounts active; entitlement requested; repo has docs + CLAUDE.md |
-| 1 | Package skeleton, JSON Schemas, Swift types, round-trip tests, CI | `swift test` green; schema round-trip passes for all types |
-| 2 | Data layer: EDGAR client, XBRL, ticker map, section splitter, price provider, cache, cassettes, as-of filters | Fixture tests pass, including as-of and restatement cases |
-| 3 | Deterministic tools + evidence model; testbench skeleton with first labeled retrieval cases | All tools return Evidence with stable IDs; bench runs in replay mode |
-| 4 | Model layer: providers (on-device, PCC, MLX), profiles, budgets, tracing | Each provider answers a smoke prompt; budgets enforced; traces stored |
-| 5 | Pipelines, checker, refusal; CLI `receipts brief|catalysts|events|narrate` | CLI produces checked briefs for all capabilities on fixture data |
-| 6 | Testbench v1: full datasets, metrics, experiments E1–E4 | Baseline report committed; release gates evaluated |
-| 7 | `receiptsd`: HTTP/SSE, MCP, launchd plist, token auth | Contract tests against schemas pass; health endpoint live |
-| 8 | App (see `app-spec.md`) | App phases A1–A5 done |
-| 9 | Public release v0.1: README with results table, demo recording, schemas published | Release gates in `testbench-spec.md` met |
+| Phase | Release | Builds | Done when |
+|---|---|---|---|
+| 0 | — | Setup: Apple Developer account, App Store Small Business Program, PCC entitlement request, EDGAR contact string, repo, CLAUDE.md, slash commands | Accounts active; entitlement requested; `swift build` and `swift test` pass |
+| 1 | v0.1 | JSON Schemas for all objects and envelopes (§5), Swift types, round-trip tests, CI decision | Round-trip passes for every schema and example |
+| 2 | v0.1 | EDGAR data layer: submissions, archives, XBRL, ticker history, section splitter, `AsOfScope`, cache, cassettes, coverage recording | Fixture tests pass, including as-of, accession-scope, restatement, and coverage-gap cases |
+| 3 | v0.1 | Deterministic EDGAR tools + evidence model; testbench skeleton with first retrieval cases | Tools return Evidence with stable IDs and coverage; bench runs in replay mode |
+| 4 | v0.1 | Model layer: on-device, PCC, MLX providers; profiles incl. `localOnly` enforcement; budgets; tracing | Smoke prompt per provider; budgets enforced; network provider rejected by `localOnly` profiles |
+| 5 | v0.1 | v0.1 pipelines, checker (assertions, judge, causation, advice), refusals; CLI `receipts brief|catalysts|events|trace` | CLI produces checked briefs with coverage for all v0.1 capabilities on fixture data |
+| 6 | v0.1 | Testbench v1: v0.1 datasets incl. held-out, completeness, judge calibration; E1, E3, E4 | Baseline report committed; v0.1 gates evaluated |
+| 7 | **v0.1** | Release: README with results and checker examples, schemas published | v0.1 release gates met (testbench §7) |
+| 8 | v0.2 | Price provider, unadjusted bars + splits, exchange calendar; Overview, Explain move (explanation kinds), Narrate | Fixture tests incl. split and early-close cases; v0.2 datasets seeded |
+| 9 | v0.2 | `receiptsd`: HTTP/SSE, MCP, launchd plist, token auth, `retain`, data directory rules | Contract tests against envelope schemas pass |
+| 10 | **v0.2** | E2 model matrix; release | v0.2 gates met |
+| 11 | **v0.3** | App (see `app-spec.md`, phases A1–A5) | App phases done |
+| — | v0.4 | Core AI provider, more providers, expanded evaluation | Planned after v0.3 |
 
 Each phase's slash command lists exact steps and a test checklist; the phase is complete only
 when every item passes.
-
----
 
 ## 15. Open questions (tracked)
 
 | # | Question | Needed by |
 |---|---|---|
-| Q1 | Can a command-line service (`receiptsd`) use PCC? | Phase 4 |
+| Q1 | Can a command-line service (`receiptsd`) use PCC? | Phase 9 |
 | Q2 | Tool calling and guided generation support for custom `LanguageModel` providers | Phase 4 |
 | Q3 | Token-usage reporting per provider | Phase 4 |
-| Q4 | Free price data adequacy; second provider? | Phase 2 |
-| Q5 | Which local model(s) for `MLXProvider` (decided by bench E2) | Phase 6 |
-| Q6 | Final project name | Phase 9 |
+| Q4 | Price provider choice, limits, and redistribution terms | Phase 8 |
+| Q5 | Which local model(s) for `MLXProvider` (decided by bench E2; provisional pick in Phase 4) | Phase 10 |
+| Q6 | Name conflict check for "Receipts" (App Store, GitHub, trademarks) | Phase 7 |

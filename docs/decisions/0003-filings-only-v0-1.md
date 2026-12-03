@@ -1,6 +1,6 @@
 # 0003 — Filings-based explanations in v0.1 (no news)
 
-**Status:** Accepted · **Date:** 2026-12-02
+**Status:** Accepted, amended by [0004](0004-v0-1-edgar-only-scope.md) · **Date:** 2026-12-02
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Receipts — Mac + iOS App Specification
 
-**Version:** 0.1 (draft) · **Date:** December 2026 · **Depends on:** `agent-spec.md` (schemas,
+**Version:** 0.2 (draft) · **Date:** December 2026 · **Release:** v0.3 · **Depends on:** `agent-spec.md` (schemas,
 pipelines, profiles), `testbench-spec.md` (voice and UI-adjacent evals)
 
 ---
@@ -48,7 +48,13 @@ or any server of our own.
 
 ### 4.3 Brief
 
-- **Headline** at top, then claims as a list. Each claim shows a small receipt count.
+- **Headline** at top (the claim referenced by `headlineClaimID`), then claims as a list. Each
+  claim shows a small receipt count.
+- **Coverage line** under the headline: "Checked 14 filings" when complete; "Partial: 2 filings
+  could not be retrieved" (tap for the gaps) when partial; a clear "Couldn't reach SEC EDGAR"
+  state when unavailable. An empty result is never shown without its coverage.
+- **Explain a move** shows the explanation kind in plain words ("The company's filing reports…",
+  "Filed the same day; not stated as the cause", "No filing explains this move").
 - Tapping a claim opens its **receipts**: evidence excerpt (exact span), source (form, item,
   accession, acceptance time), and a link to the filing on SEC.gov.
 - **Status banner** for `.partial`, `.insufficientEvidence`, `.refused`.
@@ -133,15 +139,17 @@ SwiftData: BriefRecord (Brief JSON + metadata), for History only
   the final event carries the `Brief`.
 - Briefs are stored as their JSON encoding plus indexed metadata, so stored history always matches
   the schema version that produced it.
+- History and traces stay in the app container. They are interactive research data
+  (agent-spec §13.1) and are never exported into benchmark fixtures.
 - No network access other than EDGAR, the price provider, and PCC.
 
-## 8. Build phases
+## 8. Build phases (agent-spec Phase 11, release v0.3)
 
 | Phase | Builds | Done when |
 |---|---|---|
-| A1 | App shell, Settings, in-process agent, text Ask → Brief (no streaming) | Ask "What's AAPL been doing?" returns a checked brief on device |
+| A1 | App shell, Settings, in-process agent, text Ask → Brief (no streaming) | Ask "What's AAPL been doing?" returns a checked brief with coverage on device |
 | A2 | Streaming progress, receipts view, dropped-claims disclosure, trace footer | All brief elements render from a live run and from a stored fixture |
-| A3 | Voice input, ticker confirmation, spoken answers | Voice ticker eval (testbench V-set) meets its gate on device |
+| A3 | Voice input, ticker confirmation, spoken answers | Voice ticker eval (testbench §4.12) meets its gate on device |
 | A4 | History, As-of mode, PCC quota UI, offline profile on macOS | Quota states verified with Xcode's simulated quota options |
 | A5 | Accessibility pass with VoiceOver, Dynamic Type, keyboard nav; TestFlight | VoiceOver walkthrough script passes; TestFlight build installed |
 
