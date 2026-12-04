@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmorales2000/receipts/schemas/events.schema.json",
+  "title": "Material events scan envelopes",
+  "description": "Request and response for the material events scan (agent-spec.md §5.10). Validate against #/$defs/EventsRequest or #/$defs/EventsResponse.",
+  "$defs": {
+    "EventsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ticker", "asOf"],
+      "properties": {
+        "ticker": { "type": "string", "minLength": 1 },
+        "asOf": { "type": "string", "format": "date-time" },
+        "lookbackDays": {
+          "description": "Absent: pipeline default.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "profile": { "type": "string", "minLength": 1 },
+        "retain": { "type": "boolean", "default": true }
+      }
+    },
+    "EventsResponse": {
+      "description": "evidence is always present; it is non-empty exactly when events is non-empty. An empty events list with complete coverage means no such events in the covered sources and window.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "events", "evidence", "coverage"],
+      "properties": {
+        "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "events": {
+          "type": "array",
+          "items": { "$ref": "material-event.schema.json" }
+        },
+        "evidence": {
+          "type": "array",
+          "items": { "$ref": "evidence.schema.json" }
+        },
+        "coverage": { "$ref": "coverage.schema.json" },
+        "traceID": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

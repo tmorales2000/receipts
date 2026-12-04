@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmorales2000/receipts/schemas/coverage.schema.json",
+  "title": "Coverage",
+  "description": "What was checked and what could not be (agent-spec.md §5.9). complete: every source and item was retrieved and processed. partial: any gap. unavailable: a required source could not be reached; lists are empty and MUST NOT be read as nothing found.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "sourcesChecked", "gaps"],
+  "properties": {
+    "status": { "$ref": "#/$defs/CoverageStatus" },
+    "window": {
+      "description": "The period the request asked about.",
+      "$ref": "evidence.schema.json#/$defs/Interval"
+    },
+    "sourcesChecked": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/SourceCheck" }
+    },
+    "gaps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/CoverageGap" }
+    }
+  },
+  "$defs": {
+    "CoverageStatus": {
+      "type": "string",
+      "enum": ["complete", "partial", "unavailable"]
+    },
+    "SourceCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "itemsRetrieved"],
+      "properties": {
+        "source": {
+          "description": "e.g. edgar.submissions, edgar.filing, edgar.xbrl, prices.",
+          "type": "string",
+          "minLength": 1
+        },
+        "itemsExpected": { "type": "integer", "minimum": 0 },
+        "itemsRetrieved": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "CoverageGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "reason"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "reason": { "$ref": "#/$defs/GapReason" },
+        "detail": {
+          "description": "e.g. the accession that failed.",
+          "type": "string"
+        }
+      }
+    },
+    "GapReason": {
+      "type": "string",
+      "enum": ["upstreamUnavailable", "fetchFailed", "budgetExhausted", "parseFailed", "notSupported"]
+    }
+  }
+}

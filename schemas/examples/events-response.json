@@ -1,0 +1,40 @@
+{
+  "coverage": {
+    "gaps": [],
+    "sourcesChecked": [
+      { "itemsExpected": 1, "itemsRetrieved": 1, "source": "edgar.submissions" },
+      { "itemsExpected": 1, "itemsRetrieved": 1, "source": "edgar.filing" }
+    ],
+    "status": "complete",
+    "window": { "end": "2024-12-04T12:00:00.000Z", "start": "2024-09-05T12:00:00.000Z" }
+  },
+  "events": [
+    {
+      "evidenceIDs": ["edgar:0000320193-24-000120#item2.02"],
+      "facts": [],
+      "form": "8-K",
+      "items": ["2.02", "9.01"],
+      "occurredAt": "2024-10-31T20:30:48.000Z",
+      "summary": "The company furnished its quarterly results press release.",
+      "ticker": "AAPL",
+      "type": "earningsRelease"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "edgar:0000320193-24-000120#item2.02",
+      "kind": "filingMetadata",
+      "publishedAt": "2024-10-31T20:30:48.000Z",
+      "source": {
+        "accession": "0000320193-24-000120",
+        "provider": "edgar",
+        "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000120/0000320193-24-000120-index.htm"
+      },
+      "values": [
+        { "date": "2024-10-31T20:30:48.000Z", "name": "acceptance_time" }
+      ]
+    }
+  ],
+  "schemaVersion": "0.1.0",
+  "traceID": "trace-0002"
+}

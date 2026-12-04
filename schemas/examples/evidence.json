@@ -1,0 +1,18 @@
+{
+  "id": "xbrl:0000320193:us-gaap:Revenues:2024-06-30:2024-09-28",
+  "kind": "xbrlFact",
+  "publishedAt": "2024-11-01T20:06:31.000Z",
+  "source": {
+    "accession": "0000320193-24-000123",
+    "provider": "edgar",
+    "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+  },
+  "values": [
+    {
+      "name": "us-gaap:Revenues",
+      "period": { "end": "2024-09-28T00:00:00.000Z", "start": "2024-06-30T00:00:00.000Z" },
+      "unit": "USD",
+      "value": 94930000000
+    }
+  ]
+}

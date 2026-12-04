@@ -1,0 +1,27 @@
+{
+  "claims": [],
+  "coverage": {
+    "gaps": [],
+    "sourcesChecked": [],
+    "status": "complete"
+  },
+  "dropped": [],
+  "evidence": [],
+  "limitations": [],
+  "query": {
+    "asOf": "2024-12-04T12:00:00.000Z",
+    "intent": "overview",
+    "question": "Should I buy this stock before earnings?",
+    "ticker": "AAPL"
+  },
+  "refusal": {
+    "alternatives": [
+      "I can show what is scheduled for this company in the next 30 days.",
+      "I can list material events from its recent filings."
+    ],
+    "category": "recommendation",
+    "reason": "Receipts reports what filings say; it does not recommend buying or selling."
+  },
+  "schemaVersion": "0.1.0",
+  "status": "refused"
+}

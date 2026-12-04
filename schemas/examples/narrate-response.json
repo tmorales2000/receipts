@@ -1,0 +1,46 @@
+{
+  "claims": [
+    {
+      "assertions": [
+        {
+          "concept": "drawdown_30d",
+          "entity": "0000320193",
+          "evidenceID": "callerFact:drawdown_30d",
+          "unit": "pct",
+          "value": -12.5
+        }
+      ],
+      "check": {
+        "advice": "passed",
+        "assertions": "passed",
+        "structure": "passed",
+        "temporal": "skipped",
+        "textConsistency": "passed"
+      },
+      "evidenceIDs": ["callerFact:drawdown_30d"],
+      "id": "c1",
+      "kind": "numeric",
+      "text": "The supplied data shows a 12.5% decline over 30 days."
+    }
+  ],
+  "coverage": {
+    "gaps": [],
+    "sourcesChecked": [
+      { "itemsExpected": 1, "itemsRetrieved": 1, "source": "caller" }
+    ],
+    "status": "complete"
+  },
+  "dropped": [],
+  "evidence": [
+    {
+      "id": "callerFact:drawdown_30d",
+      "kind": "callerFact",
+      "source": { "provider": "caller" },
+      "values": [
+        { "name": "drawdown_30d", "unit": "pct", "value": -12.5 }
+      ]
+    }
+  ],
+  "schemaVersion": "0.1.0",
+  "text": "The supplied data shows a 12.5% decline over 30 days."
+}

@@ -1,0 +1,15 @@
+{
+  "asOf": "2024-12-04T12:00:00.000Z",
+  "facts": [
+    {
+      "description": "Largest 30-day decline in the caller's own data.",
+      "name": "drawdown_30d",
+      "unit": "pct",
+      "value": -12.5
+    }
+  ],
+  "includeFilings": true,
+  "retain": false,
+  "style": "oneSentence",
+  "ticker": "AAPL"
+}

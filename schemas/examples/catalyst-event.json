@@ -1,0 +1,9 @@
+{
+  "confidence": 0.6,
+  "dateWindow": { "end": "2025-02-06T00:00:00.000Z", "start": "2025-01-28T00:00:00.000Z" },
+  "estimated": true,
+  "evidenceIDs": ["tool:earningsCadence:0000320193"],
+  "summary": "Based on prior earnings releases, the next one is expected between January 28 and February 6, 2025.",
+  "ticker": "AAPL",
+  "type": "expectedEarnings"
+}

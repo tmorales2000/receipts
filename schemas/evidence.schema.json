@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmorales2000/receipts/schemas/evidence.schema.json",
+  "title": "Evidence",
+  "description": "One item of evidence a claim can cite (agent-spec.md §5.2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "source", "values"],
+  "properties": {
+    "id": {
+      "description": "Stable ID, e.g. edgar:<accession>#item2.02:p3.",
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": { "$ref": "#/$defs/EvidenceKind" },
+    "source": { "$ref": "#/$defs/SourceRef" },
+    "publishedAt": {
+      "description": "Acceptance time, fact filed date, or bar close.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "excerpt": {
+      "description": "Text evidence: the exact span.",
+      "type": "string",
+      "maxLength": 1200
+    },
+    "values": {
+      "description": "Machine-readable numbers and dates in this evidence.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/TypedValue" }
+    }
+  },
+  "$defs": {
+    "EvidenceKind": {
+      "type": "string",
+      "enum": ["filingMetadata", "filingText", "xbrlFact", "priceBars", "computedStat", "callerFact"]
+    },
+    "SourceRef": {
+      "description": "Where the evidence came from: provider plus URL, accession, or parameters.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider"],
+      "properties": {
+        "provider": {
+          "description": "e.g. edgar, caller, tool.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": { "type": "string", "minLength": 1 },
+        "accession": {
+          "description": "SEC accession number.",
+          "type": "string",
+          "pattern": "^[0-9]{10}-[0-9]{2}-[0-9]{6}$"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "TypedValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "description": "e.g. Revenues, close, pct_change_1d, event_date.",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "unit": {
+          "description": "e.g. USD, shares, pct, USD/share.",
+          "type": "string"
+        },
+        "period": { "$ref": "#/$defs/Interval" }
+      }
+    },
+    "Interval": {
+      "description": "A closed time interval. Used wherever the spec writes DateInterval.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "string", "format": "date-time" },
+        "end": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

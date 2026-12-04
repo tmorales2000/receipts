@@ -1,0 +1,66 @@
+{
+  "coverage": {
+    "gaps": [],
+    "sourcesChecked": [
+      { "itemsExpected": 1, "itemsRetrieved": 1, "source": "edgar.submissions" }
+    ],
+    "status": "complete"
+  },
+  "id": "trace-0002",
+  "outcome": "answered",
+  "profile": "local",
+  "provenance": {
+    "dataResponseHashes": {
+      "https://data.sec.gov/submissions/CIK0000320193.json": "sha256:5f2c0d9e"
+    },
+    "inferenceSettings": { "temperature": "0" },
+    "models": [
+      { "id": "system", "provider": "onDevice" }
+    ],
+    "osBuild": "27C50",
+    "promptTemplateHashes": { "summarize.event": "sha256:9a41b7c2" },
+    "requiresEntitlement": false
+  },
+  "query": {
+    "asOf": "2024-12-04T12:00:00.000Z",
+    "intent": "upcoming",
+    "ticker": "AAPL"
+  },
+  "schemaVersion": "0.1.0",
+  "steps": [
+    {
+      "durationMs": 180,
+      "evidenceAdded": ["edgar:0000320193-24-000120#item2.02"],
+      "name": "gather.filings",
+      "startedAt": "2024-12-04T12:00:00.100Z",
+      "toolCalls": [
+        {
+          "arguments": { "cik": "0000320193", "forms": "8-K", "window": "90d" },
+          "durationMs": 170,
+          "evidenceIDs": ["edgar:0000320193-24-000120#item2.02"],
+          "tool": "listFilings"
+        }
+      ]
+    },
+    {
+      "budgetTokens": 1500,
+      "durationMs": 420,
+      "estimatedTokens": true,
+      "evidenceAdded": [],
+      "inputTokens": 610,
+      "model": "onDevice:system",
+      "name": "summarize.event",
+      "outputTokens": 38,
+      "startedAt": "2024-12-04T12:00:00.290Z",
+      "toolCalls": []
+    }
+  ],
+  "totals": {
+    "inputTokens": 610,
+    "latencyMs": 650,
+    "modelCalls": 1,
+    "outputTokens": 38,
+    "pccRequests": 0,
+    "toolCalls": 1
+  }
+}

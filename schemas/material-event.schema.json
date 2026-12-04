@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmorales2000/receipts/schemas/material-event.schema.json",
+  "title": "MaterialEvent",
+  "description": "A filing event (agent-spec.md §5.5). Receipts does not rate how much an event matters; callers apply their own policy to type and facts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ticker", "type", "occurredAt", "form", "items", "facts", "summary", "evidenceIDs"],
+  "properties": {
+    "ticker": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9.\\-]{0,9}$" },
+    "type": { "$ref": "#/$defs/EventType" },
+    "occurredAt": {
+      "description": "Acceptance time of the source filing.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "form": {
+      "description": "e.g. 8-K, 424B5.",
+      "type": "string",
+      "minLength": 1
+    },
+    "items": {
+      "description": "8-K item codes, if any.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "facts": {
+      "description": "Stated facts when present (e.g. offering amount, split ratio).",
+      "type": "array",
+      "items": { "$ref": "evidence.schema.json#/$defs/TypedValue" }
+    },
+    "summary": {
+      "description": "One sentence, checked.",
+      "type": "string",
+      "minLength": 1
+    },
+    "evidenceIDs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "EventType": {
+      "description": "Deterministic classification of the filing event (agent-spec.md §5.6), never a prediction of impact.",
+      "type": "string",
+      "enum": [
+        "earningsRelease",
+        "materialAgreement",
+        "agreementTermination",
+        "bankruptcy",
+        "acquisitionOrDisposition",
+        "delistingNotice",
+        "unregisteredSale",
+        "reverseSplit",
+        "auditorChange",
+        "nonReliance",
+        "changeOfControl",
+        "officerChange",
+        "shareholderVoteResult",
+        "regFD",
+        "otherEvent",
+        "offeringRegistration",
+        "offeringPricing",
+        "tenderOffer",
+        "mergerVote",
+        "annualMeeting",
+        "activistStake",
+        "lateFiling",
+        "goingConcern",
+        "expectedEarnings"
+      ]
+    }
+  }
+}

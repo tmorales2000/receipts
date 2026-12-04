@@ -1,0 +1,10 @@
+{
+  "profile": "local",
+  "query": {
+    "asOf": "2024-12-04T12:00:00.000Z",
+    "intent": "filingQuestion",
+    "question": "What does the latest 10-K say about supply concentration?",
+    "ticker": "AAPL"
+  },
+  "retain": true
+}

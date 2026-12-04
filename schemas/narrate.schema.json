@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmorales2000/receipts/schemas/narrate.schema.json",
+  "title": "Narrate envelopes (v0.2)",
+  "description": "Request and response for Narrate (agent-spec.md §5.7). Validate against #/$defs/NarrateRequest or #/$defs/NarrateResponse. Caller facts are not checked against asOf; the caller is responsible for their point-in-time correctness.",
+  "$defs": {
+    "NarrateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ticker", "asOf", "facts", "style", "includeFilings"],
+      "properties": {
+        "ticker": { "type": "string", "minLength": 1 },
+        "asOf": { "type": "string", "format": "date-time" },
+        "facts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/CallerFact" }
+        },
+        "style": { "$ref": "#/$defs/NarrateStyle" },
+        "includeFilings": {
+          "description": "Also pull recent material events as context.",
+          "type": "boolean"
+        },
+        "profile": { "type": "string", "minLength": 1 },
+        "retain": {
+          "description": "false keeps the request and facts out of traces.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "CallerFact": {
+      "description": "A fact supplied by the caller. Becomes Evidence with kind callerFact.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "anyOf": [
+        { "required": ["value"] },
+        { "required": ["date"] }
+      ],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "value": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "unit": { "type": "string" },
+        "description": { "type": "string", "minLength": 1 }
+      }
+    },
+    "NarrateStyle": {
+      "description": "oneSentence, or short (at most 3 sentences).",
+      "type": "string",
+      "enum": ["oneSentence", "short"]
+    },
+    "NarrateResponse": {
+      "description": "evidence is always present; it is non-empty exactly when claims is non-empty.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "text", "claims", "dropped", "evidence", "coverage"],
+      "properties": {
+        "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "text": { "type": "string" },
+        "claims": {
+          "type": "array",
+          "items": { "$ref": "brief.schema.json#/$defs/Claim" }
+        },
+        "dropped": {
+          "type": "array",
+          "items": { "$ref": "brief.schema.json#/$defs/DroppedClaim" }
+        },
+        "evidence": {
+          "type": "array",
+          "items": { "$ref": "evidence.schema.json" }
+        },
+        "coverage": { "$ref": "coverage.schema.json" },
+        "traceID": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

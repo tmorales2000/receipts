@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmorales2000/receipts/schemas/brief.schema.json",
+  "title": "Brief",
+  "description": "Response for the interactive capabilities (agent-spec.md §5.3, §5.10). evidence is always present; it is non-empty exactly when claims is non-empty (checked by tests, not expressible here).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "query", "status", "claims", "dropped", "evidence", "coverage", "limitations"],
+  "properties": {
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "query": { "$ref": "query.schema.json" },
+    "status": { "$ref": "#/$defs/BriefStatus" },
+    "headlineClaimID": {
+      "description": "ID of a surviving claim; absent only if no claim survived.",
+      "type": "string",
+      "minLength": 1
+    },
+    "claims": {
+      "description": "Only claims that passed the checker.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Claim" }
+    },
+    "dropped": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/DroppedClaim" }
+    },
+    "evidence": {
+      "description": "Everything cited by surviving claims.",
+      "type": "array",
+      "items": { "$ref": "evidence.schema.json" }
+    },
+    "explanation": { "$ref": "#/$defs/ExplanationKind" },
+    "coverage": { "$ref": "coverage.schema.json" },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "refusal": { "$ref": "#/$defs/Refusal" },
+    "traceID": {
+      "description": "Absent when the request set retain: false.",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "BriefRequest": {
+      "description": "Request envelope for the interactive capabilities: Query + profile + retain.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "$ref": "query.schema.json" },
+        "profile": {
+          "description": "Model profile (agent-spec.md §6.2). Absent: the caller's default.",
+          "type": "string",
+          "minLength": 1
+        },
+        "retain": { "type": "boolean", "default": true }
+      }
+    },
+    "BriefStatus": {
+      "type": "string",
+      "enum": ["answered", "partial", "insufficientEvidence", "refused", "failed"]
+    },
+    "Claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "kind", "assertions", "evidenceIDs", "check"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/ClaimKind" },
+        "assertions": {
+          "description": "Required (non-empty) for numeric and date claims; enforced by the checker.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/Assertion" }
+        },
+        "evidenceIDs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "check": { "$ref": "#/$defs/CheckResult" }
+      }
+    },
+    "ClaimKind": {
+      "type": "string",
+      "enum": ["numeric", "date", "event", "qualitative"]
+    },
+    "Assertion": {
+      "description": "One value a claim makes. The checker matches all fields, not just the value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["concept", "entity", "unit", "evidenceID"],
+      "properties": {
+        "concept": {
+          "description": "XBRL concept (e.g. us-gaap:Revenues) or tool value name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "entity": {
+          "description": "CIK, zero-padded to 10 digits.",
+          "type": "string",
+          "pattern": "^[0-9]{10}$"
+        },
+        "period": { "$ref": "evidence.schema.json#/$defs/Interval" },
+        "unit": {
+          "description": "e.g. USD, shares, pct, date.",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "evidenceID": { "type": "string", "minLength": 1 }
+      }
+    },
+    "CheckResult": {
+      "description": "Which checker steps ran and their outcomes (agent-spec.md §8.1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["structure", "assertions", "textConsistency", "temporal", "advice"],
+      "properties": {
+        "structure": { "$ref": "#/$defs/CheckOutcome" },
+        "assertions": { "$ref": "#/$defs/CheckOutcome" },
+        "textConsistency": { "$ref": "#/$defs/CheckOutcome" },
+        "temporal": { "$ref": "#/$defs/CheckOutcome" },
+        "support": {
+          "description": "Model judge verdict; absent when the judge did not run.",
+          "$ref": "#/$defs/SupportVerdict"
+        },
+        "causation": {
+          "description": "Absent outside explainMove.",
+          "$ref": "#/$defs/CheckOutcome"
+        },
+        "advice": { "$ref": "#/$defs/CheckOutcome" }
+      }
+    },
+    "CheckOutcome": {
+      "type": "string",
+      "enum": ["passed", "failed", "skipped"]
+    },
+    "SupportVerdict": {
+      "type": "string",
+      "enum": ["supported", "unsupported", "unclear"]
+    },
+    "DroppedClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claim", "reason"],
+      "properties": {
+        "claim": { "$ref": "#/$defs/Claim" },
+        "reason": { "$ref": "#/$defs/DropReason" },
+        "detail": { "type": "string" }
+      }
+    },
+    "DropReason": {
+      "type": "string",
+      "enum": [
+        "unknownEvidence",
+        "missingAssertion",
+        "assertionMismatch",
+        "unassertedValue",
+        "unsupported",
+        "unclear",
+        "causalOverreach",
+        "advice"
+      ]
+    },
+    "ExplanationKind": {
+      "description": "Set for explainMove (agent-spec.md §10.3).",
+      "type": "string",
+      "enum": ["documented", "contributingEvent", "timingOnly", "none"]
+    },
+    "Refusal": {
+      "description": "Set when status is refused (agent-spec.md §9.1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "reason", "alternatives"],
+      "properties": {
+        "category": {
+          "description": "Refusal category from the policy file.",
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": { "type": "string", "minLength": 1 },
+        "alternatives": {
+          "description": "Up to two factual alternatives.",
+          "type": "array",
+          "maxItems": 2,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

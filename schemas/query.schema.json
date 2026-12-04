@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmorales2000/receipts/schemas/query.schema.json",
+  "title": "Query",
+  "description": "A resolved research request (agent-spec.md §5.1). Intent-specific requirements (question for filingQuestion, date for explainMove) are enforced by the pipeline, not this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ticker", "intent", "asOf"],
+  "properties": {
+    "ticker": {
+      "description": "Resolved, uppercase.",
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9.\\-]{0,9}$"
+    },
+    "intent": { "$ref": "#/$defs/Intent" },
+    "asOf": { "type": "string", "format": "date-time" },
+    "question": {
+      "description": "Required for filingQuestion.",
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "description": "explainMove.",
+      "$ref": "evidence.schema.json#/$defs/Interval"
+    },
+    "horizonDays": {
+      "description": "upcoming (pipeline default 30).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "form": {
+      "description": "whatsChanged (pipeline default: latest 10-Q/10-K).",
+      "type": "string",
+      "minLength": 1
+    },
+    "section": {
+      "description": "whatsChanged (pipeline default 1A).",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "Intent": {
+      "type": "string",
+      "enum": ["overview", "explainMove", "upcoming", "filingQuestion", "whatsChanged"]
+    }
+  }
+}

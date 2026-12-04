@@ -1,0 +1,11 @@
+{
+  "gaps": [
+    { "detail": "0000320193-24-000081", "reason": "fetchFailed", "source": "edgar.filing" }
+  ],
+  "sourcesChecked": [
+    { "itemsExpected": 1, "itemsRetrieved": 1, "source": "edgar.submissions" },
+    { "itemsExpected": 3, "itemsRetrieved": 2, "source": "edgar.filing" }
+  ],
+  "status": "partial",
+  "window": { "end": "2024-12-04T12:00:00.000Z", "start": "2024-09-05T12:00:00.000Z" }
+}

@@ -1,0 +1,21 @@
+{
+  "description": "Maps each example to the schema it must validate against and the Swift type it decodes into. Read by Tests/ReceiptsCoreTests/SchemaExamplesTests.swift and scripts/validate-schemas.py. This file is not an example. response: true marks capability responses (Brief, CatalystsResponse, EventsResponse, NarrateResponse), which must carry schemaVersion, coverage, and evidence, with evidence non-empty exactly when claims or events are non-empty. Trace is a record of a request, not a capability response, so it carries schemaVersion and coverage but no evidence.",
+  "examples": [
+    { "file": "query.json", "schema": "query.schema.json", "type": "Query", "response": false },
+    { "file": "evidence.json", "schema": "evidence.schema.json", "type": "Evidence", "response": false },
+    { "file": "coverage.json", "schema": "coverage.schema.json", "type": "Coverage", "response": false },
+    { "file": "catalyst-event.json", "schema": "catalyst-event.schema.json", "type": "CatalystEvent", "response": false },
+    { "file": "material-event.json", "schema": "material-event.schema.json", "type": "MaterialEvent", "response": false },
+    { "file": "brief-request.json", "schema": "brief.schema.json#/$defs/BriefRequest", "type": "BriefRequest", "response": false },
+    { "file": "brief.json", "schema": "brief.schema.json", "type": "Brief", "response": true },
+    { "file": "brief-refused.json", "schema": "brief.schema.json", "type": "Brief", "response": true },
+    { "file": "catalysts-request.json", "schema": "catalysts.schema.json#/$defs/CatalystsRequest", "type": "CatalystsRequest", "response": false },
+    { "file": "catalysts-response.json", "schema": "catalysts.schema.json#/$defs/CatalystsResponse", "type": "CatalystsResponse", "response": true },
+    { "file": "events-request.json", "schema": "events.schema.json#/$defs/EventsRequest", "type": "EventsRequest", "response": false },
+    { "file": "events-response.json", "schema": "events.schema.json#/$defs/EventsResponse", "type": "EventsResponse", "response": true },
+    { "file": "events-response-empty.json", "schema": "events.schema.json#/$defs/EventsResponse", "type": "EventsResponse", "response": true },
+    { "file": "narrate-request.json", "schema": "narrate.schema.json#/$defs/NarrateRequest", "type": "NarrateRequest", "response": false },
+    { "file": "narrate-response.json", "schema": "narrate.schema.json#/$defs/NarrateResponse", "type": "NarrateResponse", "response": true },
+    { "file": "trace.json", "schema": "trace.schema.json", "type": "Trace", "response": false }
+  ]
+}

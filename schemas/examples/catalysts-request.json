@@ -1,0 +1,7 @@
+{
+  "asOf": "2024-12-04T12:00:00.000Z",
+  "horizonDays": 60,
+  "profile": "batch-local",
+  "retain": false,
+  "ticker": "AAPL"
+}

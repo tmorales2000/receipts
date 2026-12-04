@@ -1,0 +1,128 @@
+{
+  "claims": [
+    {
+      "assertions": [
+        {
+          "concept": "us-gaap:Revenues",
+          "entity": "0000320193",
+          "evidenceID": "xbrl:0000320193:us-gaap:Revenues:2024-06-30:2024-09-28",
+          "period": { "end": "2024-09-28T00:00:00.000Z", "start": "2024-06-30T00:00:00.000Z" },
+          "unit": "USD",
+          "value": 94930000000
+        }
+      ],
+      "check": {
+        "advice": "passed",
+        "assertions": "passed",
+        "structure": "passed",
+        "temporal": "passed",
+        "textConsistency": "passed"
+      },
+      "evidenceIDs": ["xbrl:0000320193:us-gaap:Revenues:2024-06-30:2024-09-28"],
+      "id": "c1",
+      "kind": "numeric",
+      "text": "Revenue for the quarter ended September 28, 2024 was $94.93 billion."
+    },
+    {
+      "assertions": [],
+      "check": {
+        "advice": "passed",
+        "assertions": "skipped",
+        "structure": "passed",
+        "support": "supported",
+        "temporal": "passed",
+        "textConsistency": "passed"
+      },
+      "evidenceIDs": ["edgar:0000320193-24-000123#item1a:p4"],
+      "id": "c2",
+      "kind": "qualitative",
+      "text": "The risk factors add a paragraph on dependence on a small number of outsourcing partners."
+    }
+  ],
+  "coverage": {
+    "gaps": [
+      { "detail": "0000320193-24-000081", "reason": "fetchFailed", "source": "edgar.filing" }
+    ],
+    "sourcesChecked": [
+      { "itemsExpected": 1, "itemsRetrieved": 1, "source": "edgar.submissions" },
+      { "itemsExpected": 2, "itemsRetrieved": 1, "source": "edgar.filing" },
+      { "itemsRetrieved": 1, "source": "edgar.xbrl" }
+    ],
+    "status": "partial"
+  },
+  "dropped": [
+    {
+      "claim": {
+        "assertions": [
+          {
+            "concept": "us-gaap:Revenues",
+            "entity": "0000320193",
+            "evidenceID": "xbrl:0000320193:us-gaap:Revenues:2024-06-30:2024-09-28",
+            "period": { "end": "2024-09-28T00:00:00.000Z", "start": "2023-10-01T00:00:00.000Z" },
+            "unit": "USD",
+            "value": 94930000000
+          }
+        ],
+        "check": {
+          "advice": "passed",
+          "assertions": "failed",
+          "structure": "passed",
+          "temporal": "passed",
+          "textConsistency": "passed"
+        },
+        "evidenceIDs": ["xbrl:0000320193:us-gaap:Revenues:2024-06-30:2024-09-28"],
+        "id": "c3",
+        "kind": "numeric",
+        "text": "Annual revenue was $94.93 billion."
+      },
+      "detail": "Asserted period is the fiscal year; evidence period is one quarter.",
+      "reason": "assertionMismatch"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "xbrl:0000320193:us-gaap:Revenues:2024-06-30:2024-09-28",
+      "kind": "xbrlFact",
+      "publishedAt": "2024-11-01T20:06:31.000Z",
+      "source": {
+        "accession": "0000320193-24-000123",
+        "provider": "edgar",
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+      },
+      "values": [
+        {
+          "name": "us-gaap:Revenues",
+          "period": { "end": "2024-09-28T00:00:00.000Z", "start": "2024-06-30T00:00:00.000Z" },
+          "unit": "USD",
+          "value": 94930000000
+        }
+      ]
+    },
+    {
+      "excerpt": "We depend on a small number of outsourcing partners for the manufacture of most of our products.",
+      "id": "edgar:0000320193-24-000123#item1a:p4",
+      "kind": "filingText",
+      "publishedAt": "2024-11-01T20:06:31.000Z",
+      "source": {
+        "accession": "0000320193-24-000123",
+        "provider": "edgar",
+        "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.htm"
+      },
+      "values": []
+    }
+  ],
+  "headlineClaimID": "c1",
+  "limitations": [
+    "Filings-based; no news coverage.",
+    "The prior 10-Q could not be retrieved; changes are compared against the latest available filing."
+  ],
+  "query": {
+    "asOf": "2024-12-04T12:00:00.000Z",
+    "intent": "whatsChanged",
+    "section": "1A",
+    "ticker": "AAPL"
+  },
+  "schemaVersion": "0.1.0",
+  "status": "partial",
+  "traceID": "trace-0001"
+}

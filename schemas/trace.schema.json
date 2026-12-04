@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmorales2000/receipts/schemas/trace.schema.json",
+  "title": "Trace",
+  "description": "Record of one request (agent-spec.md §5.8, §12). Returned by GET /v1/traces/{id}, so it carries schemaVersion and coverage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "query", "profile", "steps", "totals", "provenance", "coverage", "outcome"],
+  "properties": {
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "id": { "type": "string", "minLength": 1 },
+    "query": { "$ref": "query.schema.json" },
+    "profile": {
+      "description": "Model profile used (agent-spec.md §6.2).",
+      "type": "string",
+      "minLength": 1
+    },
+    "steps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/TraceStep" }
+    },
+    "totals": { "$ref": "#/$defs/Totals" },
+    "quota": { "$ref": "#/$defs/QuotaSnapshot" },
+    "provenance": { "$ref": "#/$defs/Provenance" },
+    "coverage": { "$ref": "coverage.schema.json" },
+    "outcome": { "$ref": "brief.schema.json#/$defs/BriefStatus" }
+  },
+  "$defs": {
+    "TraceStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "toolCalls", "evidenceAdded", "startedAt", "durationMs"],
+      "properties": {
+        "name": {
+          "description": "e.g. parse, gather.filings, select, synthesize, check.",
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "description": "Provider + model ID; absent for tool-only steps.",
+          "type": "string",
+          "minLength": 1
+        },
+        "budgetTokens": { "type": "integer", "minimum": 0 },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "estimatedTokens": {
+          "description": "True when token counts were estimated rather than reported by the provider.",
+          "type": "boolean"
+        },
+        "toolCalls": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ToolCallRecord" }
+        },
+        "evidenceAdded": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "durationMs": { "type": "integer", "minimum": 0 },
+        "error": { "type": "string" }
+      }
+    },
+    "ToolCallRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool", "arguments", "evidenceIDs", "durationMs"],
+      "properties": {
+        "tool": { "type": "string", "minLength": 1 },
+        "arguments": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "evidenceIDs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "durationMs": { "type": "integer", "minimum": 0 },
+        "error": { "type": "string" }
+      }
+    },
+    "Totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inputTokens", "outputTokens", "modelCalls", "pccRequests", "toolCalls", "latencyMs"],
+      "properties": {
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "modelCalls": { "type": "integer", "minimum": 0 },
+        "pccRequests": { "type": "integer", "minimum": 0 },
+        "toolCalls": { "type": "integer", "minimum": 0 },
+        "latencyMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "QuotaSnapshot": {
+      "description": "PCC quota status when available.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["available"],
+      "properties": {
+        "available": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "remaining": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["models", "osBuild", "promptTemplateHashes", "inferenceSettings", "dataResponseHashes", "requiresEntitlement"],
+      "properties": {
+        "models": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ModelRef" }
+        },
+        "osBuild": { "type": "string", "minLength": 1 },
+        "promptTemplateHashes": {
+          "description": "Template name to hash.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "inferenceSettings": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "dataResponseHashes": {
+          "description": "Source URL or cache key to response hash.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "requiresEntitlement": {
+          "description": "True for results produced with the PCC entitlement (agent-spec.md §6.5).",
+          "type": "boolean"
+        }
+      }
+    },
+    "ModelRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "id"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "string" }
+      }
+    }
+  }
+}
