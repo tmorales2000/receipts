@@ -27,6 +27,7 @@
       "Bash(scripts/check-setup.sh)",
       "Bash(scripts/check-setup.sh *)",
       "Bash(scripts/tests/test_hooks.sh)",
+      "Bash(uv run scripts/validate-schemas.py*)",
       "Bash(./scripts/install-hooks.sh)"
     ],
     "deny": [

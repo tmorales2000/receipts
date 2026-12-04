@@ -4,7 +4,7 @@
 #
 # Usage:
 #   scripts/check-setup.sh            # all checks, including swift build and swift test
-#   scripts/check-setup.sh --quick    # skip build and tests
+#   scripts/check-setup.sh --quick    # skip build and tests (toolchain checks still run)
 #   scripts/check-setup.sh --fix      # also install or update the pre-commit hook
 # Exit 0 when every required check passes.
 set -uo pipefail
@@ -39,6 +39,27 @@ else
   row FAIL "Xcode" "xcodebuild not found (install Xcode 27 and run xcode-select)"
 fi
 if SV="$(swift --version 2>/dev/null | head -1)"; then row PASS "Swift" "$SV"; else row FAIL "Swift" "swift not found"; fi
+
+# python3 and uv are user-provided, installed any way you like (development-setup §1).
+# python3 runs the stdlib-only hooks; uv runs scripts with dependencies (validate-schemas.py).
+if PY="$(command -v python3)"; then
+  PYV="$(python3 --version 2>&1)"
+  if [ "$(python3 -c 'import sys; print(sys.version_info >= (3, 9))' 2>/dev/null)" = True ]; then
+    row PASS "python3" "$PY ($PYV)"
+  else
+    row FAIL "python3" "$PY ($PYV); need 3.9 or later"
+  fi
+  if [ "$PY" = /usr/bin/python3 ]; then
+    row INFO "python3" "Xcode's Python; fine, but GUI-launched apps may not see pyenv shims"
+  fi
+else
+  row FAIL "python3" "not found on PATH (need 3.9 or later)"
+fi
+if UVP="$(command -v uv)"; then
+  row PASS "uv" "$UVP ($(uv --version 2>&1))"
+else
+  row FAIL "uv" "not found on PATH; install uv (https://docs.astral.sh/uv/)"
+fi
 
 # ── Build and tests ───────────────────────────────────────────────────────────
 if [ "$QUICK" = 1 ]; then

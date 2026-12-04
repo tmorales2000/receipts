@@ -13,6 +13,10 @@ files reference them.
 
 - macOS 27 on Apple Silicon, Xcode 27, an Apple Intelligence–capable Mac (and iPhone for the iOS
   app).
+- python3 (3.9 or later) and [uv](https://docs.astral.sh/uv/), on your `PATH`. Install them any
+  way you like. python3 runs the git hooks (standard library only); uv runs scripts with
+  dependencies, such as `uv run scripts/validate-schemas.py`. The repository does not pin a
+  Python version and has no requirements file or virtual environment.
 - For the Swift package, CLI, and testbench (v0.1): nothing else. No Apple developer account, no
   API keys, no entitlement.
 - For the Mac + iOS app: an Apple Developer account (free or paid) to sign it.
@@ -165,12 +169,14 @@ After cloning on a new machine:
 | Signing config | Anyone building the app | `cp Config/Local.xcconfig.example Config/Local.xcconfig` and fill in (§4.1) |
 | Keychain entries | Anyone using v0.2+ features | Price-provider key; `receiptsd` token is generated on first run |
 | Maintainer-only extras | The maintainer | Any local, untracked hooks the maintainer uses for publishing checks; these live outside this repo |
+| python3 and uv | Everyone | Install them your own way (§1); `scripts/check-setup.sh` verifies both |
 | Verify | Everyone | `scripts/check-setup.sh` (add `--fix` to install the hook), or `/receipts-setup` in Claude Code |
 
 Git hooks, `Config/Local.xcconfig`, the SEC contact file, and Keychain entries never travel with
 a clone; that is by design. Repeat this table on each machine.
 
-**Checking a machine.** `scripts/check-setup.sh` verifies the toolchain, build and tests, SEC
+**Checking a machine.** `scripts/check-setup.sh` verifies the toolchain (Xcode, Swift, python3
+3.9 or later, and uv; these run even with `--quick`), build and tests, SEC
 contact, git identity, hooks, and that no personal files are tracked. It is safe to run any time
 and never commits or tags. In Claude Code, `/receipts-setup` runs it and helps fix failures.
 
@@ -198,5 +204,6 @@ must pass the same checklist.
 - `git status` shows no `Config/Local.xcconfig`, no `xcuserdata/`, no `.env`.
 - `git diff --cached project.pbxproj` contains no `DEVELOPMENT_TEAM = ` with a value and no literal
   bundle ID.
+- If a schema or example in `schemas/` changed: `uv run scripts/validate-schemas.py` passes.
 - No API key, token, or personal email in any staged file. (The pre-commit hook checks key-shaped
   values; it cannot catch everything.)

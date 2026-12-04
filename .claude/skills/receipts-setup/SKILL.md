@@ -20,6 +20,10 @@ Every machine that builds Receipts needs a few things a clone does not carry (do
    - **Git identity:** show `git config user.name "…"` and `git config user.email "…"` for the
      maintainer to run with their own values. (Changing git config is blocked for you.)
    - **Xcode / Swift:** explain what to install; do not attempt it.
+   - **python3 / uv:** say which is missing or too old (python3 must be 3.9 or later). The
+     maintainer installs them however they like (pyenv, python.org, Homebrew, Xcode's python3;
+     uv per https://docs.astral.sh/uv/); do not install them or prescribe a method. An INFO row
+     for `/usr/bin/python3` is not a failure.
    - **swift build / test failures:** show the first error from the log named in the table. Do
      not change code to make them pass.
    - **Personal files tracked:** stop and tell the maintainer; do not modify history.
