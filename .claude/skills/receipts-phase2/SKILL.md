@@ -15,9 +15,13 @@ Reference: docs/agent-spec.md §2.4 (principles 6–7), §4.1–4.5 (data layer)
 
 ## Pre-flight
 - Phase 1 checklist passed and tagged `phase-1-done`.
-- Read the referenced sections in full. Use the Phase 1 types (`Evidence`, `TypedValue`,
-  `Coverage`, `SourceCheck`, `CoverageGap`) rather than redefining them; if a Phase 1 type does not
-  fit, stop and propose a schema change (schemas first, CLAUDE.md rule 3).
+- Read the referenced sections in full, and docs/decisions/0008 (encoding and validation).
+- Use the Phase 1 types in `Sources/ReceiptsCore/Schemas/` (`Evidence`, `EvidenceKind`,
+  `SourceRef`, `TypedValue`, `Interval`, `Coverage`, `CoverageStatus`, `SourceCheck`,
+  `CoverageGap`, `GapReason`) rather than redefining them; if a Phase 1 type does not fit, stop
+  and propose a schema change (schemas first, CLAUDE.md rule 3). Time ranges are `Interval`
+  (`{start, end}`), not `DateInterval`. Encode and decode schema types only with
+  `ReceiptsJSON.encoder()` / `.decoder()` (millisecond UTC dates, Decimal as JSON number).
 - The SEC contact is saved in `~/Library/Application Support/Receipts/config.json` (Phase 0;
   needed only for recording).
 - No third-party dependency is added in this phase without an ADR. Prefer Foundation and the
@@ -43,8 +47,9 @@ Reference: docs/agent-spec.md §2.4 (principles 6–7), §4.1–4.5 (data layer)
    `CIK` (zero-padded 10 digits), `Ticker`, `AsOfScope` (`asOf: Date`, UTC), `FilingRef`
    (accession, form, filingDate, acceptanceDateTime, items, primaryDocument, CIK; internal init),
    `DocumentPart` (.primary, .exhibit(String)), `Document`, `Section` (stable ID, item, title,
-   paragraphs with IDs, `splitConfidence`), `ReportedFact` (concept, unit, value, period start/end
-   or instant, accession, filed date, form, fiscal year/period).
+   paragraphs with IDs, `splitConfidence`), `ReportedFact` (concept, unit, value as `Decimal`,
+   period as `Interval` (an instant has `start == end`), accession, filed date, form, fiscal
+   year/period).
 2. **EDGAR HTTP client** (`EDGARClient`):
    - `User-Agent` from a `SECUserAgentProvider`, resolved in this order (first non-empty wins):
      1. explicit value passed by the caller (the CLI's `--sec-user-agent` flag);
@@ -82,8 +87,14 @@ Reference: docs/agent-spec.md §2.4 (principles 6–7), §4.1–4.5 (data layer)
      and exhibits. Stable IDs `edgar:<accession>#<item>` and paragraph IDs `:p<n>`. Heuristic
      fallback when headings are irregular, with lower `splitConfidence`.
 8. **Evidence adapters**: functions that turn `FilingRef`, `Section` paragraphs, and
-   `ReportedFact`s into Phase 1 `Evidence` values with `publishedAt` set (acceptance time or filed
-   date) and `TypedValue`s populated for facts.
+   `ReportedFact`s into Phase 1 `Evidence` values: `kind` `.filingMetadata`, `.filingText`, or
+   `.xbrlFact`; `source` a `SourceRef` with `provider: "edgar"`, the `accession`, and the
+   document or API `url`; `publishedAt` the acceptance time or filed date; `excerpt` at most
+   1,200 characters; `TypedValue`s (with `period` as `Interval`) populated for facts. Coverage
+   source names match the schema examples: `edgar.submissions`, `edgar.filing`, `edgar.xbrl`.
+   Tests validate adapter output against `evidence.schema.json` with the Phase 1 test validator
+   (`RepoPaths`/`SchemaRegistry` in ReceiptsCoreTests; move them to a shared test-support target
+   if ReceiptsDataTests needs them).
 9. **Config command (CLI)**: `receipts config set sec-user-agent "<value>"` and
    `receipts config get sec-user-agent`. Writes and reads `config.json` (creating the folder if
    needed, file mode 0600), preserving any other keys. `get` prints the value, since the user
@@ -122,6 +133,7 @@ Reference: docs/agent-spec.md §2.4 (principles 6–7), §4.1–4.5 (data layer)
       prints nothing
 - [ ] Runtime cache path defaults to Application Support and refuses a git working tree
 - [ ] `scripts/tests/test_hooks.sh` still passes
+- [ ] If any file in `schemas/` changed: `uv run scripts/validate-schemas.py` passes
 
 ## Done
 Report: 'Phase 2 complete. All tests passed.' or list failures. List any spec ambiguities found
