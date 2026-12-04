@@ -37,6 +37,13 @@ the git-ignored `Config/Local.xcconfig` (team, bundle ID prefix, PCC opt-in). Th
 entitlements file is used only when `RECEIPTS_PCC_ENABLED = YES`. No personal value is ever set in
 the Xcode project itself. Details: `docs/development-setup.md`.
 
+**SEC contact.** For a distributed app, the publisher is the operator SEC would contact, so the
+app sends one contact compiled in from `RECEIPTS_SEC_USER_AGENT` (set in `Local.xcconfig`, exposed
+to code through the Info.plist key `ReceiptsSECUserAgent = $(RECEIPTS_SEC_USER_AGENT)`, added in
+A1). Users are not asked for one. If the value is empty, Settings requires the user to enter it
+before any EDGAR request. Client-side rate limiting and caching are mandatory here: every
+installed copy shares the publisher's identity.
+
 ## 4. Screens
 
 ### 4.1 Ask
@@ -82,7 +89,7 @@ the Xcode project itself. Details: `docs/development-setup.md`.
 | Setting | Notes |
 |---|---|
 | Price data provider + API key | Key stored in Keychain; link to provider signup |
-| EDGAR contact email | Required by SEC for the User-Agent; stored locally |
+| SEC contact (advanced) | Normally hidden: the app sends the contact compiled in at build time (§3.1). Shown, and required, only when the build has none (for example, someone else's build from source) |
 | Model profile | `interactive` (default; PCC when available, otherwise on-device + local model) / `interactive-offline` (macOS, when a local model is installed) |
 | Reasoning level for PCC | Light / Moderate (default) / Deep |
 | Speak answers | Off by default |

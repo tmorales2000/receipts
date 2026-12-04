@@ -18,7 +18,8 @@ Reference: docs/agent-spec.md §2.4 (principles 6–7), §4.1–4.5 (data layer)
 - Read the referenced sections in full. Use the Phase 1 types (`Evidence`, `TypedValue`,
   `Coverage`, `SourceCheck`, `CoverageGap`) rather than redefining them; if a Phase 1 type does not
   fit, stop and propose a schema change (schemas first, CLAUDE.md rule 3).
-- `RECEIPTS_SEC_USER_AGENT` is set in the maintainer's environment (needed only for recording).
+- The SEC contact is saved in `~/Library/Application Support/Receipts/config.json` (Phase 0;
+  needed only for recording).
 - No third-party dependency is added in this phase without an ADR. Prefer Foundation and the
   system `SQLite3` module.
 
@@ -45,8 +46,13 @@ Reference: docs/agent-spec.md §2.4 (principles 6–7), §4.1–4.5 (data layer)
    paragraphs with IDs, `splitConfidence`), `ReportedFact` (concept, unit, value, period start/end
    or instant, accession, filed date, form, fiscal year/period).
 2. **EDGAR HTTP client** (`EDGARClient`):
-   - `User-Agent` from `RECEIPTS_SEC_USER_AGENT`; if missing, throw a typed error with a message
-     explaining how to set it. Never fall back to a placeholder.
+   - `User-Agent` from a `SECUserAgentProvider`, resolved in this order (first non-empty wins):
+     1. explicit value passed by the caller (the CLI's `--sec-user-agent` flag);
+     2. environment variable `RECEIPTS_SEC_USER_AGENT` (scripts, CI);
+     3. `secUserAgent` in `~/Library/Application Support/Receipts/config.json`;
+     4. otherwise throw a typed error whose message gives the `receipts config set` command.
+     Validate the form `<name>/<version> <email>` loosely (non-empty name, one `@`). Never fall
+     back to a placeholder. The app supplies its own value at step 1 (app-spec §3.1).
    - Token-bucket limiter, default 8 requests/s (configurable, hard cap 10).
    - Retry with exponential backoff on 429 and 5xx (max 3); honor `Retry-After`.
    - Every request goes through the `CoverageRecorder` for the active request.
@@ -78,13 +84,17 @@ Reference: docs/agent-spec.md §2.4 (principles 6–7), §4.1–4.5 (data layer)
 8. **Evidence adapters**: functions that turn `FilingRef`, `Section` paragraphs, and
    `ReportedFact`s into Phase 1 `Evidence` values with `publishedAt` set (acceptance time or filed
    date) and `TypedValue`s populated for facts.
-9. **Recording command (maintainer-run, network)**: `swift run receipts dev record-fixtures
+9. **Config command (CLI)**: `receipts config set sec-user-agent "<value>"` and
+   `receipts config get sec-user-agent`. Writes and reads `config.json` (creating the folder if
+   needed, file mode 0600), preserving any other keys. `get` prints the value, since the user
+   asked for it.
+10. **Recording command (maintainer-run, network)**: `swift run receipts dev record-fixtures
    --tickers <list> --as-of <date> --out Tests/Fixtures/edgar/<name>.json`. Hidden from normal
    help. Propose the fixture companies to the maintainer before recording, covering: one large
    cap with long history, one company with an XBRL restatement, one with a ticker change, and one
    small cap with many 8-Ks. Choose companies only for those coverage needs, and wait for the
    maintainer's approval of the list. Keep each cassette small (only the URLs the tests need).
-10. **Tests** (Swift Testing, replay mode only), in `Tests/ReceiptsDataTests/`:
+11. **Tests** (Swift Testing, replay mode only), in `Tests/ReceiptsDataTests/`:
     - `AsOfScopeTests`: filings after `asOf` excluded; `FilingRef` cannot be constructed outside
       the module (compile-level: no public init); `document` throws for a ref outside scope.
     - `RestatementTests`: a fact restated after `asOf` is excluded; visible before restatement.
@@ -95,14 +105,17 @@ Reference: docs/agent-spec.md §2.4 (principles 6–7), §4.1–4.5 (data layer)
       `gaps`; a cassette missing the submissions file yields `unavailable`; a complete cassette
       yields `complete`.
     - `ReplayTests`: a replay miss throws and makes no network call.
-    - `UserAgentTests`: missing `RECEIPTS_SEC_USER_AGENT` produces the typed error.
+    - `UserAgentTests`: resolution order (explicit > env > config file); missing everywhere
+      produces the typed error; malformed values rejected; config file read from a temporary
+      directory, never the real one.
+    - `ConfigFileTests`: `set` creates the folder and file with mode 0600 and keeps other keys.
     - `CachePathTests`: a cache directory inside a git working tree is refused.
     - Keep the existing `EdgarLimitsTests` passing (rate limit ≤ 10).
 
 ## Test checklist
 - [ ] `swift build` succeeds with no warnings in ReceiptsData
 - [ ] `swift test` passes with networking disabled (no test reaches the network)
-- [ ] All tests in step 10 exist and pass
+- [ ] All tests in step 11 exist and pass
 - [ ] Fixture files are EDGAR-only, small, and contain no keys or personal data
 - [ ] No public API in ReceiptsData returns filings, documents, or facts without an `AsOfScope`
 - [ ] `FilingRef` has no public initializer: `grep -rn "public init" Sources/ReceiptsData/Model/FilingRef.swift`

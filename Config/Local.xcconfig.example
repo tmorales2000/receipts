@@ -12,6 +12,10 @@ DEVELOPMENT_TEAM = YOURTEAMID
 // $(BUNDLE_ID_PREFIX).Receipts and the PCC host app $(BUNDLE_ID_PREFIX).Receipts.PCCHost.
 BUNDLE_ID_PREFIX = com.yourdomain
 
+// SEC EDGAR contact compiled into the app you build: a name and an email SEC can use to reach
+// whoever distributes the app. Use a project address you control, not a personal one.
+RECEIPTS_SEC_USER_AGENT = Receipts/1.0 support@yourdomain.com
+
 // Set to YES only if your team has been granted Apple's Private Cloud Compute entitlement.
 // With NO, the app builds without the entitlement and PCC code is compiled out.
 RECEIPTS_PCC_ENABLED = NO

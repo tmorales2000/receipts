@@ -27,8 +27,8 @@ files reference them.
 | **Your** signing team, bundle ID prefix, PCC opt-in | `Config/Local.xcconfig` | **No** (git-ignored) | `Base.xcconfig` via `#include?` |
 | Template for the above | `Config/Local.xcconfig.example` | Yes | You, once |
 | Entitlements | `Config/Entitlements/*.entitlements` | Yes (no personal data in them) | `CODE_SIGN_ENTITLEMENTS` |
-| SEC EDGAR contact string (CLI, bench recording) | Environment variable `RECEIPTS_SEC_USER_AGENT` | No | `receipts`, `ReceiptsBench --record` |
-| SEC EDGAR contact string (app) | App Settings screen, stored locally | No | App |
+| SEC EDGAR contact (CLI, bench recording, `receiptsd`) | `~/Library/Application Support/Receipts/config.json` (`secUserAgent`). Overrides: `--sec-user-agent` flag, then `RECEIPTS_SEC_USER_AGENT` | No | `receipts`, `ReceiptsBench --record`, `receiptsd` |
+| SEC EDGAR contact (app you build and distribute) | `RECEIPTS_SEC_USER_AGENT` in `Config/Local.xcconfig`, compiled into the app | No | App |
 | Price-provider API key (v0.2+) | Keychain (app Settings, or `receipts config set-key`) | No | App, CLI |
 | `receiptsd` token (v0.2+) | Keychain | No | `receiptsd` and its clients |
 
@@ -41,12 +41,25 @@ git clone https://github.com/tmorales2000/receipts.git
 cd receipts
 swift build
 swift test
-export RECEIPTS_SEC_USER_AGENT="Receipts/0.1 you@example.com"   # SEC requires a contact; use your own
 swift run receipts --help
 swift run ReceiptsBench --sets retrieval                         # profile: local
 ```
 
-Put the `export` in your shell profile if you use the CLI often. Never commit it.
+### 3.1 SEC contact (once per Mac)
+
+SEC asks every program that downloads from EDGAR to identify itself with a name and a contact
+email in the `User-Agent` header, so it can reach whoever runs a misbehaving tool. When you run
+the CLI or record bench data, that is you. Save it once:
+
+```
+mkdir -p ~/Library/Application\ Support/Receipts
+printf '{ "secUserAgent": "Receipts/0.1 you@example.com" }\n' > ~/Library/Application\ Support/Receipts/config.json
+```
+
+From Phase 2 on, `swift run receipts config set sec-user-agent "Receipts/0.1 you@example.com"`
+does the same. The file lives outside the repository and is shared by every Receipts
+command-line tool. For a one-off value, pass `--sec-user-agent` or set `RECEIPTS_SEC_USER_AGENT`.
+Tests and normal bench runs never contact EDGAR and need no contact.
 
 ## 4. Xcode app: one-time setup
 
@@ -63,6 +76,7 @@ Edit `Config/Local.xcconfig`:
 | `DEVELOPMENT_TEAM` | Your 10-character Team ID (developer.apple.com → Account → Membership details) |
 | `BUNDLE_ID_PREFIX` | A reverse-DNS prefix you control, e.g. `com.yourdomain`. The app becomes `<prefix>.Receipts` |
 | `RECEIPTS_PCC_ENABLED` | `NO` unless your team holds the PCC entitlement (§5) |
+| `RECEIPTS_SEC_USER_AGENT` | The SEC contact your built app sends, e.g. `Receipts/1.0 support@yourdomain`. For an app you distribute this is **your** project contact, not each user's; use an address you can redirect later |
 
 `git status` must not show `Config/Local.xcconfig`. If it does, `.gitignore` is missing the entry.
 
@@ -139,7 +153,7 @@ After cloning on a new machine:
 | Clone | Everyone | `git clone https://github.com/tmorales2000/receipts.git` |
 | Git identity for this repo | Everyone (your own values) | `git config user.name "…"` and `git config user.email "…"` |
 | Pre-commit hook | Everyone | `./scripts/install-hooks.sh`, then `scripts/tests/test_hooks.sh` |
-| SEC contact | Everyone using the CLI or bench | `export RECEIPTS_SEC_USER_AGENT="Receipts/0.1 you@example.com"` in your shell profile |
+| SEC contact | Everyone using the CLI or bench | Save it in `~/Library/Application Support/Receipts/config.json` (§3.1) |
 | Signing config | Anyone building the app | `cp Config/Local.xcconfig.example Config/Local.xcconfig` and fill in (§4.1) |
 | Keychain entries | Anyone using v0.2+ features | Price-provider key; `receiptsd` token is generated on first run |
 | Maintainer-only extras | The maintainer | Any local, untracked hooks the maintainer uses for publishing checks; these live outside this repo |

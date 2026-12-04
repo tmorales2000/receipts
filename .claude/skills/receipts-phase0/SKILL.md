@@ -15,8 +15,12 @@ Nothing in v0.1 needs a paid Apple account, an API key, or the PCC entitlement (
 
 1. Xcode 27 installed. Record `xcodebuild -version` and `swift --version`.
 2. `swift build` and `swift test` pass; `swift run receipts --version` prints the package version.
-3. SEC EDGAR contact string decided (format: "Receipts/0.1 name@example.com"). Exported as
-   `RECEIPTS_SEC_USER_AGENT` in the maintainer's shell profile; never committed.
+3. SEC EDGAR contact saved in the per-user config file
+   `~/Library/Application Support/Receipts/config.json` as `{"secUserAgent": "Receipts/0.1 name@example.com"}`
+   (docs/development-setup.md §2). Check with
+   `plutil -extract secUserAgent raw -o - "$HOME/Library/Application Support/Receipts/config.json"`.
+   Report only that it is set and well-formed (a name, a space, an email); do not repeat the
+   email. If it is missing, show the maintainer the two commands in development-setup §3.
 4. Repo hooks installed (`./scripts/install-hooks.sh`) and `scripts/tests/test_hooks.sh` passes.
 5. `git status` shows no key material, no `.env`, no `Config/Local.xcconfig`.
 
@@ -33,7 +37,7 @@ Nothing in v0.1 needs a paid Apple account, an API key, or the PCC entitlement (
 ## Phase 0 complete when
 
 - [ ] Xcode 27 toolchain recorded; `swift build` and `swift test` pass
-- [ ] `RECEIPTS_SEC_USER_AGENT` set in the shell profile (not in the repo)
+- [ ] SEC contact present and well-formed in `~/Library/Application Support/Receipts/config.json` (not in the repo)
 - [ ] Hooks installed; `scripts/tests/test_hooks.sh` passes
 - [ ] `git status` clean of secrets and personal config
 - [ ] Optional items noted as done, started, or deferred (no item blocks completion)

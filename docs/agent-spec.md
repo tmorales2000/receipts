@@ -223,7 +223,7 @@ receipts/
 
 | Source | Used for | Key needed | Release | Notes |
 |---|---|---|---|---|
-| SEC EDGAR submissions (`data.sec.gov/submissions/CIK##########.json`) | Filing list: form type, filing date, acceptance time, 8-K item codes, accession numbers, primary document | No | v0.1 | Requires descriptive `User-Agent` with contact email; ≤10 requests/s |
+| SEC EDGAR submissions (`data.sec.gov/submissions/CIK##########.json`) | Filing list: form type, filing date, acceptance time, 8-K item codes, accession numbers, primary document | No | v0.1 | Requires descriptive `User-Agent` with contact email (resolution order in development-setup §2); ≤10 requests/s |
 | EDGAR archives | Filing documents and exhibits (e.g., 8-K Ex. 99.1) | No | v0.1 | Same rules |
 | EDGAR XBRL company facts (`data.sec.gov/api/xbrl/companyfacts/…`) | Reported financial figures with concept, period, unit, and filing reference | No | v0.1 | Facts carry `filed` date and accession; used for as-of filtering |
 | EDGAR ticker↔CIK map | Ticker resolution | No | v0.1 | Cached daily; history kept (§4.3) |

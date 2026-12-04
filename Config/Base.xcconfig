@@ -15,6 +15,9 @@ CODE_SIGN_STYLE = Automatic
 // Apple's Private Cloud Compute entitlement (docs/decisions/0007-pcc-optional.md).
 RECEIPTS_PCC_ENABLED = NO
 
+// SEC EDGAR contact the built app sends (User-Agent). Empty means the app asks in Settings.
+RECEIPTS_SEC_USER_AGENT =
+
 // ── Personal overrides ──────────────────────────────────────────────────────────────────────────
 // Optional include: the build still works when Local.xcconfig does not exist.
 #include? "Local.xcconfig"
