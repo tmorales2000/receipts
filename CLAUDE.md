@@ -62,7 +62,10 @@ propose commits with `/commit-plan`. **The maintainer makes every commit and pus
     into `Bench/` or any fixture (agent-spec.md §13.1).
 13. **Phases in order.** Do not start phase N+1 until phase N's checklist passes. Report each
     item pass/fail. Never start a phase on your own; phase skills run only when the maintainer
-    invokes them.
+    invokes them. A phase's skill must be committed before that phase runs: at the end of each
+    phase, draft or review the next phase's skill (template step "Next phase skill") so it is
+    committed with this phase's work. Completed phases are tagged `phase-N-done` by the
+    maintainer; `/commit-plan` proposes the tag command.
 14. **Never stage, commit, push, or rewrite history.** No `git add`, `commit`, `push`, `reset`,
     `restore`, `stash`, `checkout`, `rebase`, `merge`, `tag`, and no `gh` commands that create
     or change PRs, repos, or releases. Read-only git (`status`, `diff`, `log`, `show`) is fine.

@@ -915,6 +915,12 @@ Bench tooling refuses to import anything from `Application Support` into `Bench/
 Each phase's skill lists exact steps and a test checklist; the phase is complete only when every
 item passes. Claude Code then proposes commits (`/commit-plan`); the maintainer commits.
 
+**Phase skills are written just in time and always committed.** Phases 0–2 have hand-written
+skills. At the end of each later phase, Claude Code drafts (or reviews) the next phase's skill
+from this table, the referenced sections, and what was actually built; the maintainer reviews it
+and commits it with that phase's work. Each completed phase is tagged `phase-N-done`, so the
+inputs and acceptance criteria for any phase can be recovered with one checkout.
+
 ## 15. Open questions (tracked)
 
 | # | Question | Needed by |

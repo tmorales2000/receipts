@@ -129,7 +129,42 @@ compilation condition `PCC_ENABLED`. Code that constructs the PCC model is wrapp
 `#if PCC_ENABLED`, because constructing it in a build without the entitlement fails at run time.
 `PCCHost` always uses PCC and is only built by people with the entitlement.
 
-## 6. Checklist before committing
+## 6. Setting up another Mac
+
+Everything needed to build is in the repository except what is deliberately kept out of it.
+After cloning on a new machine:
+
+| Step | Who needs it | Command or action |
+|---|---|---|
+| Clone | Everyone | `git clone https://github.com/tmorales2000/receipts.git` |
+| Git identity for this repo | Everyone (your own values) | `git config user.name "…"` and `git config user.email "…"` |
+| Pre-commit hook | Everyone | `./scripts/install-hooks.sh`, then `scripts/tests/test_hooks.sh` |
+| SEC contact | Everyone using the CLI or bench | `export RECEIPTS_SEC_USER_AGENT="Receipts/0.1 you@example.com"` in your shell profile |
+| Signing config | Anyone building the app | `cp Config/Local.xcconfig.example Config/Local.xcconfig` and fill in (§4.1) |
+| Keychain entries | Anyone using v0.2+ features | Price-provider key; `receiptsd` token is generated on first run |
+| Maintainer-only extras | The maintainer | Any local, untracked hooks the maintainer uses for publishing checks; these live outside this repo |
+| Verify | Everyone | `swift build && swift test` |
+
+Git hooks, `Config/Local.xcconfig`, environment variables, and Keychain entries never travel with
+a clone; that is by design. Repeat this table on each machine.
+
+## 7. Phases and tags
+
+The project is built in phases (agent-spec.md §14). Each phase's instructions are a committed
+Claude Code skill in `.claude/skills/receipts-phaseN/`, and each completed phase is tagged:
+
+```
+git tag -l 'phase-*'                 # completed phases
+git checkout phase-3-done            # the repository exactly as Phase 3 left it
+git show phase-3-done                # tag message and the commit it points to
+```
+
+To see what a phase was asked to do and how it was checked, read its skill at the tag where the
+previous phase finished (for Phase 4: `git show phase-3-done:.claude/skills/receipts-phase4/SKILL.md`).
+Rerunning a phase with an agent will not produce identical code, but it uses the same inputs and
+must pass the same checklist.
+
+## 8. Checklist before committing
 
 - `git status` shows no `Config/Local.xcconfig`, no `xcuserdata/`, no `.env`.
 - `git diff --cached project.pbxproj` contains no `DEVELOPMENT_TEAM = ` with a value and no literal
