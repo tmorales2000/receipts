@@ -45,6 +45,8 @@ swift run receipts --help
 swift run ReceiptsBench --sets retrieval                         # profile: local
 ```
 
+When the rest of this section is done, `scripts/check-setup.sh` confirms the machine is ready.
+
 ### 3.1 SEC contact (once per Mac)
 
 SEC asks every program that downloads from EDGAR to identify itself with a name and a contact
@@ -54,6 +56,12 @@ the CLI or record bench data, that is you. Save it once:
 ```
 mkdir -p ~/Library/Application\ Support/Receipts
 printf '{ "secUserAgent": "Receipts/0.1 you@example.com" }\n' > ~/Library/Application\ Support/Receipts/config.json
+```
+
+Check it (should print your value):
+
+```
+plutil -extract secUserAgent raw -o - ~/Library/Application\ Support/Receipts/config.json
 ```
 
 From Phase 2 on, `swift run receipts config set sec-user-agent "Receipts/0.1 you@example.com"`
@@ -157,10 +165,17 @@ After cloning on a new machine:
 | Signing config | Anyone building the app | `cp Config/Local.xcconfig.example Config/Local.xcconfig` and fill in (§4.1) |
 | Keychain entries | Anyone using v0.2+ features | Price-provider key; `receiptsd` token is generated on first run |
 | Maintainer-only extras | The maintainer | Any local, untracked hooks the maintainer uses for publishing checks; these live outside this repo |
-| Verify | Everyone | `swift build && swift test` |
+| Verify | Everyone | `scripts/check-setup.sh` (add `--fix` to install the hook), or `/receipts-setup` in Claude Code |
 
-Git hooks, `Config/Local.xcconfig`, environment variables, and Keychain entries never travel with
+Git hooks, `Config/Local.xcconfig`, the SEC contact file, and Keychain entries never travel with
 a clone; that is by design. Repeat this table on each machine.
+
+**Checking a machine.** `scripts/check-setup.sh` verifies the toolchain, build and tests, SEC
+contact, git identity, hooks, and that no personal files are tracked. It is safe to run any time
+and never commits or tags. In Claude Code, `/receipts-setup` runs it and helps fix failures.
+
+**Phases are not part of setup.** The project is built in phases (§7), each run once in the
+project's history, with its results committed. Contributors and new machines never run phases.
 
 ## 7. Phases and tags
 

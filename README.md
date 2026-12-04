@@ -65,7 +65,8 @@ Claims that fail the check are removed, and it shows you what it removed.
 ## Building from source
 
 See [docs/development-setup.md](docs/development-setup.md). The Swift package, CLI, and testbench
-need no setup beyond Xcode. The app needs your own signing team in a git-ignored config file.
+need Xcode plus a one-time SEC contact setting; the app also needs your own signing team in a
+git-ignored config file. `scripts/check-setup.sh` tells you what, if anything, is missing.
 
 ## Requirements (planned)
 

@@ -898,7 +898,7 @@ Bench tooling refuses to import anything from `Application Support` into `Bench/
 
 | Phase | Release | Builds | Done when |
 |---|---|---|---|
-| 0 | — | Setup: Xcode 27, EDGAR contact string, hooks, CLAUDE.md, phase skills. Optional and non-blocking: Apple Developer account, Small Business Program, PCC entitlement request, app signing config, price-provider key | Toolchain recorded; `swift build`, `swift test`, and `scripts/tests/test_hooks.sh` pass |
+| 0 | — | Starting point: the maintainer's machine passes `scripts/check-setup.sh` (the same check every contributor uses); optional accounts recorded (Apple Developer account, Small Business Program, PCC entitlement request, app signing config, price-provider key) | `scripts/check-setup.sh` passes; optional items recorded |
 | 1 | v0.1 | JSON Schemas for all objects and envelopes (§5), Swift types, round-trip tests, CI decision | Round-trip passes for every schema and example |
 | 2 | v0.1 | EDGAR data layer: submissions, archives, XBRL, ticker history, section splitter, `AsOfScope`, cache, cassettes, coverage recording | Fixture tests pass, including as-of, accession-scope, restatement, and coverage-gap cases |
 | 3 | v0.1 | Deterministic EDGAR tools + evidence model; testbench skeleton with first retrieval cases | Tools return Evidence with stable IDs and coverage; bench runs in replay mode |
