@@ -67,6 +67,17 @@ block|git config --unset user.name
 block|gh pr create --fill
 block|gh repo delete x/y --yes
 block|echo hi; git tag v1
+block|git tag v1 HEAD
+block|git tag -a phase-0-done -m "Phase 0 complete"
+block|git tag -d phase-0-done
+block|git tag -f phase-0-done HEAD
+allow|git tag
+allow|git tag -l 'phase-*'
+allow|git tag --list
+allow|git tag -n
+allow|git tag --contains HEAD
+allow|git tag -v phase-0-done
+allow|git tag --sort=-creatordate
 block|git restore --staged x
 block|git pull
 CASES

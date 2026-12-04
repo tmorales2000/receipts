@@ -11,9 +11,13 @@ import sys
 
 GIT_WRITE = {
     'add', 'am', 'apply', 'checkout', 'cherry-pick', 'clean', 'commit', 'merge', 'mv', 'pull',
-    'push', 'rebase', 'reset', 'restore', 'revert', 'rm', 'stash', 'switch', 'tag', 'update-ref',
+    'push', 'rebase', 'reset', 'restore', 'revert', 'rm', 'stash', 'switch', 'update-ref',
     'update-index', 'worktree', 'filter-branch', 'replace', 'notes', 'gc', 'prune',
 }
+# `git tag` writes only when creating, deleting, or moving a tag; listing and verifying are reads.
+GIT_TAG_WRITE_FLAGS = {'-a', '--annotate', '-s', '--sign', '-u', '--local-user', '-d', '--delete',
+                       '-f', '--force', '-m', '--message', '-F', '--file', '-e', '--edit'}
+GIT_TAG_READ_FLAGS = {'-l', '--list', '-v', '--verify'}
 GIT_BRANCH_WRITE = {'-d', '-D', '--delete', '-m', '-M', '--move', '-c', '-C', '--copy', '-f', '--force'}
 GH_WRITE = {
     ('pr', 'create'), ('pr', 'merge'), ('pr', 'close'), ('pr', 'edit'), ('pr', 'review'),
@@ -48,6 +52,26 @@ def segment_is_write(segment: str) -> bool:
                 return True
             if sub == 'branch' and any(t in GIT_BRANCH_WRITE for t in tokens[j + 1:]):
                 return True
+            if sub == 'tag':
+                rest = tokens[j + 1:]
+                if any(t in GIT_TAG_WRITE_FLAGS or t.startswith(('-m', '-F')) and len(t) > 2 for t in rest):
+                    return True
+                if any(t in GIT_TAG_READ_FLAGS for t in rest):
+                    return False
+                # Bare names create a tag (`git tag v1`, `git tag v1 HEAD`); option-only forms
+                # such as `git tag`, `git tag -n`, `git tag --contains X`, `--sort`, `--format` read.
+                value_opts = {'--contains', '--no-contains', '--points-at', '--merged', '--no-merged',
+                              '--sort', '--format', '--column'}
+                k, positional = 0, []
+                while k < len(rest):
+                    t = rest[k]
+                    if t in value_opts:
+                        k += 2
+                        continue
+                    if not t.startswith('-'):
+                        positional.append(t)
+                    k += 1
+                return bool(positional)
             if sub == 'config':
                 rest = tokens[j + 1:]
                 if any(t in CONFIG_WRITE_FLAGS for t in rest):
