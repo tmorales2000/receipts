@@ -1,13 +1,17 @@
 name: CI
 
-# Manual until Phase 1 confirms a GitHub-hosted runner image with Xcode 27 (macOS 27 SDK).
-# Phase 1 sets the runner label below and adds push / pull_request triggers.
+# Runner and triggers: docs/decisions/0009-ci-runner.md.
+# xcode-27 is a preview runner label and may change. If it stops resolving, drop the push and
+# pull_request triggers (manual dispatch only) until a stable label ships Xcode 27.
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 jobs:
   build-test:
-    runs-on: macos-latest   # replace with the first image that ships Xcode 27
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -18,3 +22,7 @@ jobs:
         run: swift build
       - name: Test
         run: swift test
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Validate schemas (Python jsonschema)
+        run: uv run scripts/validate-schemas.py
