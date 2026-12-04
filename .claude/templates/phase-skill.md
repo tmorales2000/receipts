@@ -23,6 +23,15 @@ Reference: docs/<spec>.md §<sections>
 ## Done
 Report: 'Phase N complete. All tests passed.' or list failures.
 
+## Next phase skill
+Before proposing commits, prepare the skill for the next phase (agent-spec.md §14):
+- If `.claude/skills/receipts-phase<N+1>/SKILL.md` does not exist, draft it from
+  `.claude/templates/phase-skill.md`, the §14 row, the referenced spec sections, and what this
+  phase actually built (type names, file paths, decisions, anything deferred).
+- If it exists, review it against what this phase built and propose specific edits.
+Show the maintainer the draft or the edits for review. It is committed with this phase's work,
+so every phase's instructions are in the repo before that phase runs.
+
 ## Commit
-When the checklist passes, follow the commit-plan skill: propose commits and messages for the
-maintainer. Do not stage, commit, or push.
+When the checklist passes, follow the commit-plan skill: propose commits, messages, and the
+`phase-N-done` tag for the maintainer. Do not stage, commit, push, or tag.

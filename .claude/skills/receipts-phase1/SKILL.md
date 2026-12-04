@@ -24,11 +24,7 @@ Reference: docs/agent-spec.md §5 (schemas, incl. §5.9 Coverage and §5.10 enve
    example, validate it against its JSON Schema, decode, and compare. Use a small schema
    validator dependency or a vendored one; record the choice in docs/decisions/.
 4. Add example JSON documents under `schemas/examples/` (one per schema). Tests validate them.
-5. Generate `.claude/skills/receipts-phase2/SKILL.md` … `receipts-phase11/SKILL.md` from
-   `.claude/templates/phase-skill.md`, one per row of agent-spec.md §14, with steps drawn from the
-   referenced sections and a test checklist that matches the row's "Done when". Keep
-   `disable-model-invocation: true` in every phase skill.
-6. CI: confirm a GitHub-hosted macOS runner image with Xcode 27 exists. If yes, set the runner
+5. CI: confirm a GitHub-hosted macOS runner image with Xcode 27 exists. If yes, set the runner
    label in `.github/workflows/ci.yml` and enable push/pull_request triggers. If not, record that
    in docs/decisions/ and leave CI on manual dispatch.
 
@@ -37,12 +33,21 @@ Reference: docs/agent-spec.md §5 (schemas, incl. §5.9 Coverage and §5.10 enve
 - [ ] `swift test` passes, including round-trip tests for every schema
 - [ ] Every file in `schemas/examples/` validates against its schema
 - [ ] Every response example includes `coverage`; every example with claims includes `evidence`
-- [ ] Phase skills 2–11 exist, each with `disable-model-invocation: true`, and reference the right spec sections
+- [ ] `receipts-phase2` reviewed against the schemas and type names Phase 1 produced; edits proposed if needed
 - [ ] CI status recorded (enabled, or decision record explaining why not)
 
 ## Done
 Report: 'Phase 1 complete. All tests passed.' or list failures.
 
+## Next phase skill
+Before proposing commits, prepare the skill for the next phase (agent-spec.md §14):
+- If `.claude/skills/receipts-phase2/SKILL.md` does not exist, draft it from
+  `.claude/templates/phase-skill.md`, the §14 row, the referenced spec sections, and what this
+  phase actually built (type names, file paths, decisions, anything deferred).
+- If it exists, review it against what this phase built and propose specific edits.
+Show the maintainer the draft or the edits for review. It is committed with this phase's work,
+so every phase's instructions are in the repo before that phase runs.
+
 ## Commit
-When the checklist passes, follow the commit-plan skill: propose commits and messages for the
-maintainer. Do not stage, commit, or push.
+When the checklist passes, follow the commit-plan skill: propose commits, messages, and the
+`phase-1-done` tag for the maintainer. Do not stage, commit, push, or tag.

@@ -1,6 +1,6 @@
 ---
 name: commit-plan
-description: Propose how to commit the current working-tree changes — logical groupings, exact git add paths, and commit messages — for the maintainer to run. Use at the end of a phase or whenever the maintainer asks what to commit. Never runs git write commands.
+description: Propose how to commit the current working-tree changes — logical groupings, exact git add paths, commit messages, and the phase tag when a phase is complete — for the maintainer to run. Use at the end of a phase or whenever the maintainer asks what to commit. Never runs git write commands.
 allowed-tools: Bash(git status) Bash(git status *) Bash(git diff) Bash(git diff *) Bash(git log *) Bash(git show *) Read Glob Grep
 ---
 
@@ -40,7 +40,18 @@ git add <paths>
 git commit -m "<subject>" -m "<body>"
 ```
 
+   **End of a phase:** if you were invoked because a phase skill's checklist fully passed, add an
+   annotated tag after the last commit, named for the phase skill's suffix (`phase-0-done`,
+   `phase-1-done`, …):
+
+```
+git tag -a phase-N-done -m "Phase N complete: <phase title>"
+```
+
+   Never propose a phase tag when any checklist item failed or was skipped.
+
    End the block with `git status --short` so the maintainer can confirm a clean tree.
 6. After the block, list anything you left out and why. If a pushed change should be checked
    afterwards (for example, CI), say so in one line. Do not suggest `git push` unless asked;
-   the maintainer decides when to push.
+   the maintainer decides when to push. If you proposed a tag, note in one line that tags are
+   pushed separately (`git push origin phase-N-done`).

@@ -39,5 +39,7 @@ Nothing in v0.1 needs a paid Apple account, an API key, or the PCC entitlement (
 - [ ] Optional items noted as done, started, or deferred (no item blocks completion)
 
 ## Commit
-When the checklist passes, follow the commit-plan skill: propose commits and messages for the
-maintainer. Do not stage, commit, or push.
+Phase 0 usually changes few files (for example the entitlement-status table in ADR 0007). When
+the checklist passes, follow the commit-plan skill: propose any commits, and the `phase-0-done`
+tag, for the maintainer. If nothing changed, propose only the tag. Do not stage, commit, push,
+or tag.
